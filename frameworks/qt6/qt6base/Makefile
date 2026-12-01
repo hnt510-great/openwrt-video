@@ -73,7 +73,7 @@ PKG_CONFIG_DEPENDS:= \
   CONFIG_PACKAGE_qt6base-plugin-platforms-vnc \
   CONFIG_PACKAGE_qt6base-plugin-imageformats-gif
 
-HOST_BUILD_DEPENDS:=pcre2/host libdouble-conversion/host wayland/host
+HOST_BUILD_DEPENDS:=pcre2/host libdouble-conversion/host wayland/host glib2/host
 # Forced features fail configure if their library is not staged:
 # FEATURE_libudev is forced on whenever UDEV is enabled, FEATURE_kms whenever
 # DRM is enabled. Neither is guaranteed through the DEPENDS of the selected
