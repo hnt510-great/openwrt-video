@@ -1,0 +1,57 @@
+menu "LLVM build options"
+	depends on TARGET_x86_64
+
+config LLVM_TARGET_X86
+	bool "X86 backend"
+	default y
+
+config LLVM_TARGET_BPF
+	bool "BPF backend"
+	default y
+
+config LLVM_TARGET_AMDGPU
+	bool "AMDGPU backend"
+	default y
+
+config LLVM_TARGET_NVPTX
+	bool "NVPTX backend"
+	default y
+
+config LLVM_ENABLE_LLD
+	bool "Build LLD"
+	default y
+
+config LLVM_ENABLE_SPIRV_TRANSLATOR
+	bool "Build the SPIR-V LLVM Translator"
+	default y
+
+config LLVM_LINK_DYLIB
+	bool "Link LLVM and Clang tools to shared LLVM and Clang libraries"
+	default y
+
+config LLVM_ENABLE_RTTI
+	bool "Enable C++ RTTI"
+	default y
+
+config LLVM_ENABLE_ZLIB
+	bool "Enable zlib support"
+	default y
+
+config LLVM_ENABLE_ZSTD
+	bool "Enable Zstandard support"
+	default y
+
+config LLVM_ENABLE_LIBXML2
+	bool "Enable Libxml2 support"
+	default y
+
+config LLVM_ENABLE_ASSERTIONS
+	bool "Enable LLVM assertions"
+	default n
+
+config LLVM_PARALLEL_LINK_JOBS
+	int "Maximum parallel LLVM link jobs"
+	range 1 16
+	default 2
+
+endmenu
