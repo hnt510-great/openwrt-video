@@ -12,6 +12,8 @@ PKG_MAINTAINER:=Daniel Golle <daniel@makrotopia.org>
 PKG_LICENSE:=LGPL-2.1-or-later MPL-1.1
 PKG_LICENSE_FILES:=COPYING COPYING-LGPL-2.1 COPYING-MPL-1.1
 
+NATIVE_DEV_DEPENDS:=libpng-dev libfreetype-dev fontconfig-dev libmesa-dev pixman-dev glib2-dev libjpeg-turbo-dev zlib-dev liblzo-dev libX11-dev libXext-dev libXrender-dev libxcb-dev
+
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/meson.mk
 
@@ -38,22 +40,28 @@ MESON_ARGS += \
 	-Dxlib-xcb=disabled \
 	-Dzlib=enabled
 
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr/include/cairo
-	$(CP) $(PKG_INSTALL_DIR)/usr/include/cairo/*.h $(1)/usr/include/cairo
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.so* $(1)/usr/lib
-	$(INSTALL_DIR) $(1)/usr/lib/cairo
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/cairo/*.so $(1)/usr/lib/cairo
-	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/*.pc $(1)/usr/lib/pkgconfig
+define Package/libcairo-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  SUBMENU:=Libraries
+  TITLE:=Development files for libcairo
+  DEPENDS:=+libcairo +libpng-dev +libfreetype-dev +fontconfig-dev +pixman-dev +zlib-dev \
+	+libX11-dev +libXext-dev +libXrender-dev +libxcb-dev
+endef
+
+define Package/libcairo-dev/install
+	$(INSTALL_DIR) $(1)/usr/include $(1)/usr/lib/pkgconfig
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/include/,cairo) $(1)/usr/include/
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/lib/,libcairo*.so) $(1)/usr/lib/
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/*.pc $(1)/usr/lib/pkgconfig/
 endef
 
 define Package/libcairo/install
 	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.so* $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.so.* $(1)/usr/lib
 	$(INSTALL_DIR) $(1)/usr/lib/cairo
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/cairo/*.so $(1)/usr/lib/cairo
 endef
 
 $(eval $(call BuildPackage,libcairo))
+$(eval $(call BuildPackage,libcairo-dev))

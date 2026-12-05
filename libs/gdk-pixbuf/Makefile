@@ -13,7 +13,9 @@ PKG_LICENSE:=LGPL-2.1-or-later
 PKG_LICENSE_FILES:=COPYING
 PKG_CPE_ID:=cpe:/a:gnome:gdk-pixbuf
 
-PKG_BUILD_DEPENDS:=glib2/host
+
+NATIVE_DEV_DEPENDS:=glib2-dev giflib-dev libpng-dev libtiff-dev libjpeg-turbo-dev
+NATIVE_TOOL_DEPENDS:=shared-mime-info
 
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/meson.mk
@@ -29,7 +31,7 @@ define Package/libgdk-pixbuf
   SECTION:=video-frameworks
   CATEGORY:=Video
   SUBMENU:=Frameworks and Toolkits
-  DEPENDS:=+PACKAGE_glib2-gir:glib2-gir +giflib +libpng +libtiff +libjpeg +shared-mime-info
+  DEPENDS:=+glib2-gir +giflib +libpng +libtiff +libjpeg +shared-mime-info
   TITLE:=GdkPixbuf: Image loading library
   URL:=http://www.gtk.org/
 endef
@@ -38,42 +40,35 @@ define Package/libgdk-pixbuf/description
   GdkPixbuf is a library that loads image data in various formats and stores it as linear buffers in memory.
 endef
 
-PKG_CONFIG_DEPENDS += CONFIG_PACKAGE_glib2-gir
-# Metadata scans ignore .config, so declare the GIR build deps conditionally.
-PKG_BUILD_DEPENDS += PACKAGE_glib2-gir:gobject-introspection/host PACKAGE_glib2-gir:gobject-introspection PACKAGE_glib2-gir:glib2-gir
-ifeq ($(CONFIG_PACKAGE_glib2-gir),y)
 include $(INCLUDE_DIR)/gobject-introspection.mk
-MESON_ARGS += -Dintrospection=enabled -Ddefault_library=both
-endif
+MESON_ARGS += -Dintrospection=enabled
 
-define Build/InstallDev
-	$(if $(CONFIG_PACKAGE_glib2-gir),$(INSTALL_DIR) $(1)/usr/share/gir-1.0 $(1)/usr/lib/girepository-1.0)
-	$(if $(CONFIG_PACKAGE_glib2-gir),$(CP) $(PKG_INSTALL_DIR)/usr/share/gir-1.0/*.gir $(1)/usr/share/gir-1.0/)
-	$(if $(CONFIG_PACKAGE_glib2-gir),$(CP) $(PKG_INSTALL_DIR)/usr/lib/girepository-1.0/*.typelib $(1)/usr/lib/girepository-1.0/)
-	$(INSTALL_DIR) $(1)/usr/include/gdk-pixbuf-2.0/gdk-pixbuf
-	$(CP) \
-		$(PKG_INSTALL_DIR)/usr/include/gdk-pixbuf-2.0/gdk-pixbuf/*.h \
-		$(1)/usr/include/gdk-pixbuf-2.0/gdk-pixbuf/
+define Package/libgdk-pixbuf-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  SUBMENU:=Libraries
+  TITLE:=Development files for libgdk-pixbuf
+  DEPENDS:=+libgdk-pixbuf +glib2-dev +libpng-dev +libjpeg-turbo-dev +libtiff-dev
+endef
 
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) \
-		$(PKG_INSTALL_DIR)/usr/lib/*.{so*,a} \
-		$(1)/usr/lib/
-
-	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
-	$(INSTALL_DATA) \
-		$(PKG_INSTALL_DIR)/usr/lib/pkgconfig/*.pc \
-		$(1)/usr/lib/pkgconfig
+define Package/libgdk-pixbuf-dev/install
+	$(INSTALL_DIR) $(1)/usr/include $(1)/usr/lib/pkgconfig
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/include/,gdk-pixbuf-2.0) $(1)/usr/include/
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/lib/,libgdk_pixbuf*.so) $(1)/usr/lib/
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/*.pc $(1)/usr/lib/pkgconfig/
+	$(INSTALL_DIR) $(1)/usr/share/gir-1.0
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/share/gir-1.0/*.gir $(1)/usr/share/gir-1.0/
 endef
 
 define Package/libgdk-pixbuf/install
-	$(if $(CONFIG_PACKAGE_glib2-gir),$(INSTALL_DIR) $(1)/usr/lib/girepository-1.0)
-	$(if $(CONFIG_PACKAGE_glib2-gir),$(CP) $(PKG_INSTALL_DIR)/usr/lib/girepository-1.0/*.typelib $(1)/usr/lib/girepository-1.0/)
+	$(INSTALL_DIR) $(1)/usr/lib/girepository-1.0
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/girepository-1.0/*.typelib $(1)/usr/lib/girepository-1.0/
 	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.so* $(1)/usr/lib/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.so.* $(1)/usr/lib/
 
 	$(INSTALL_DIR) $(1)/usr/bin
-	$(CP) $(PKG_INSTALL_DIR)/usr/bin/* $(1)/usr/lib/
+	$(CP) $(PKG_INSTALL_DIR)/usr/bin/* $(1)/usr/bin/
 endef
 
 $(eval $(call BuildPackage,libgdk-pixbuf))
+$(eval $(call BuildPackage,libgdk-pixbuf-dev))

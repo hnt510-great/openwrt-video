@@ -14,7 +14,12 @@ PKG_LICENSE:=MIT
 PKG_LICENSE_FILES:=COPYING
 
 PKG_INSTALL:=1
-PKG_BUILD_DEPENDS:=wayland/host
+PKG_CONFIG_DEPENDS:=CONFIG_WESTON_XWAYLAND
+NATIVE_TOOL_DEPENDS:=wayland-scanner glslang
+NATIVE_DEV_DEPENDS:=gst1-plugins-base-dev libcairo-dev libevdev-dev libdisplay-info-dev libdrm-dev systemd-dev \
+	libinput-dev libmesa-dev libpango-dev libseat-dev libwayland-dev libwebp-dev \
+	libxkbcommon-dev pixman-dev vulkan-loader-dev wayland-protocols-dev libjpeg-turbo-dev \
+	WESTON_XWAYLAND:xwayland-dev WESTON_XWAYLAND:libxcb-dev WESTON_XWAYLAND:libXcursor-dev
 
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/meson.mk
@@ -25,10 +30,18 @@ define Package/weston
   SUBMENU:=Frameworks and Toolkits
   TITLE:=weston
   URL:=https://wayland.freedesktop.org/
-  DEPENDS:=+gstreamer1-plugins-base +libcairo +libevdev +libdisplay-info \
+  DEPENDS:=+gstreamer1-plugins-base +libcairo +libevdev +libdisplay-info +libdrm +libudev +libjpeg \
 	+libgst1allocators +libgst1app +libgst1video +libgstreamer1 +libinput \
 	+libmesa +libpango +libseat +libwayland +libwebp +libxkbcommon +pixman \
-	+seatd +vulkan-loader +wayland-protocols +xkeyboard-config
+	+seatd +vulkan-loader +wayland-protocols +xkeyboard-config \
+		+WESTON_XWAYLAND:xwayland +WESTON_XWAYLAND:libxcb +WESTON_XWAYLAND:libXcursor
+endef
+
+define Package/weston/config
+	config WESTON_XWAYLAND
+	  bool "Xwayland support"
+	  depends on PACKAGE_weston
+	  default n
 endef
 
 define Package/weston/description
@@ -43,7 +56,7 @@ MESON_ARGS += \
 	-Dbackend-vnc=false \
 	-Dbackend-x11=false \
 	-Dbackend-wayland=true \
-	-Dxwayland=false \
+	-Dxwayland=$(if $(CONFIG_WESTON_XWAYLAND),true,false) \
 	-Dcolor-management-lcms=false \
 	-Dsystemd=false \
 	-Ddeprecated-pipewire=false \
