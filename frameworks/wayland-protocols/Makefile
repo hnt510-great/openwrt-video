@@ -14,11 +14,10 @@ PKG_LICENSE_FILES:=COPYING
 
 PKG_INSTALL:=1
 
-PKG_BUILD_DEPENDS:=wayland
-HOST_BUILD_DEPENDS:=wayland/host
-
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/meson.mk
+
+NATIVE_DEV_DEPENDS:=libwayland-dev
 
 MESON_ARGS += \
 	-Dtests=false
@@ -35,18 +34,22 @@ endef
 define Package/wayland-protocols/description
 endef
 
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr/share/wayland-protocols
-	$(CP) $(PKG_INSTALL_DIR)/usr/share/wayland-protocols/* $(1)/usr/share/wayland-protocols
-	$(INSTALL_DIR) $(1)/usr/include/wayland-protocols
-	$(CP) $(PKG_INSTALL_DIR)/usr/include/wayland-protocols/*.h $(1)/usr/include/wayland-protocols
-	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
-	$(CP) $(PKG_INSTALL_DIR)/usr/share/pkgconfig/*.pc $(1)/usr/lib/pkgconfig
-endef
-
 define Package/wayland-protocols/install
 	$(INSTALL_DIR) $(1)/usr/share/wayland-protocols
 	$(CP) $(PKG_INSTALL_DIR)/usr/share/wayland-protocols/* $(1)/usr/share/wayland-protocols
 endef
 
 $(eval $(call BuildPackage,wayland-protocols))
+
+define Package/wayland-protocols-dev
+  $(call Package/wayland-protocols)
+  TITLE+= development files
+  DEPENDS:=+wayland-protocols
+endef
+
+define Package/wayland-protocols-dev/install
+	$(INSTALL_DIR) $(1)/usr/share/pkgconfig
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/share/pkgconfig/wayland-protocols.pc $(1)/usr/share/pkgconfig/
+endef
+
+$(eval $(call BuildPackage,wayland-protocols-dev))

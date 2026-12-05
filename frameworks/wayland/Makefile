@@ -13,12 +13,11 @@ PKG_LICENSE:=MIT
 PKG_LICENSE_FILES:=COPYING
 
 PKG_INSTALL:=1
-PKG_BUILD_DEPENDS:=libffi/host libxml2/host wayland/host
-HOST_BUILD_DEPENDS:=$(PKG_BUILD_DEPENDS)
 
 include $(INCLUDE_DIR)/package.mk
-include $(INCLUDE_DIR)/host-build.mk
 include $(INCLUDE_DIR)/meson.mk
+
+NATIVE_DEV_DEPENDS:=libexpat-dev libffi-dev libxml2-dev
 
 define Package/libwayland
   SECTION:=libs
@@ -45,33 +44,12 @@ endef
 define Package/wayland-scanner/description
 endef
 
-MESON_HOST_ARGS += \
-	-Dscanner=true \
-	-Dlibraries=false \
-	-Dtests=false \
-	-Ddocumentation=false \
-	-Ddtd_validation=true
-
-HOST_LDFLAGS += $(STAGING_DIR_HOST)/lib/libz.a -lm
-
 MESON_ARGS += \
 	-Dscanner=true \
 	-Dlibraries=true \
 	-Ddocumentation=false \
 	-Ddtd_validation=true \
-	-Dscanner_bin="$(STAGING_DIR_HOSTPKG)/bin/wayland-scanner"
-
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr/include
-	$(CP) $(PKG_INSTALL_DIR)/usr/include/* $(1)/usr/include/
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/lib*.so* $(1)/usr/lib/
-	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/*.pc $(1)/usr/lib/pkgconfig
-	$(INSTALL_DIR) $(1)/usr/share/wayland
-	$(CP) $(PKG_INSTALL_DIR)/usr/share/wayland/wayland.xml $(1)/usr/share/wayland/
-	$(SED) 's/^wayland_scanner=$$$${bindir}\/\(.*\)/wayland_scanner=$$$${prefix_hostpkg}\/bin\/\1/' $(1)/usr/lib/pkgconfig/wayland-scanner.pc
-endef
+	-Dtests=false
 
 define Package/libwayland/install
 	$(INSTALL_DIR) $(1)/usr/lib
@@ -89,4 +67,22 @@ endef
 
 $(eval $(call BuildPackage,libwayland))
 $(eval $(call BuildPackage,wayland-scanner))
-$(eval $(call HostBuild))
+
+define Package/libwayland-dev
+  $(call Package/libwayland)
+  TITLE+= development files
+  USERID:=
+  DEPENDS:=+libwayland +wayland-scanner +libffi-dev
+endef
+
+define Package/libwayland-dev/install
+	$(INSTALL_DIR) $(1)/usr/include $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/include/* $(1)/usr/include/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libwayland-*.so $(1)/usr/lib/
+	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/*.pc $(1)/usr/lib/pkgconfig/
+	$(INSTALL_DIR) $(1)/usr/share/wayland
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/share/wayland/wayland.xml $(1)/usr/share/wayland/
+endef
+
+$(eval $(call BuildPackage,libwayland-dev))
