@@ -18,7 +18,7 @@ PKG_LICENSE_FILES:= \
   LICENSES/LicenseRef-Qt-Commercial.txt \
   LICENSES/GPL-3.0-only.txt
 
-PKG_BUILD_DEPENDS:=qt6tools/host qt6tools
+NATIVE_TOOL_DEPENDS:=python3 qt6tools-dev
 
 QT_MODULE:=qttranslations
 
@@ -26,6 +26,8 @@ include ../common.mk
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/nls.mk
 include ../cmake.mk
+
+CMAKE_OPTIONS += -DQT_GENERATE_SBOM=OFF
 
 define Package/qt6translations
   SECTION:=video-frameworks

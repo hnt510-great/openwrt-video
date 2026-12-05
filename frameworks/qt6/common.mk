@@ -139,7 +139,7 @@ define Build/Install/Libs_shared
 		$(1)/$(QT_INSTALL_LIBS)/$(dir $(2))
 
 	$(CP) \
-		$(PKG_INSTALL_DIR)/$(QT_INSTALL_LIBS)/$(2).so* \
+		$(PKG_INSTALL_DIR)/$(QT_INSTALL_LIBS)/$(2).so.* \
 		$(1)/$(QT_INSTALL_LIBS)/$(dir $(2))/
 endef
 
@@ -181,6 +181,16 @@ define Build/Install/Mkspecs
 	$(CP) \
 		$(PKG_INSTALL_DIR)/$(QT_INSTALL_MKSPECS)/$(2) \
 		$(1)/$(QT_INSTALL_MKSPECS)/$(dir $(2))/
+endef
+
+define Build/Install/QmakeDev
+	[ ! -d $(PKG_INSTALL_DIR)/$(QT_INSTALL_MKSPECS)/modules ] || { \
+		$(INSTALL_DIR) $(1)/$(QT_INSTALL_MKSPECS)/modules && \
+		$(CP) $(PKG_INSTALL_DIR)/$(QT_INSTALL_MKSPECS)/modules/. $(1)/$(QT_INSTALL_MKSPECS)/modules/; \
+	}
+	for prl in $(PKG_INSTALL_DIR)/$(QT_INSTALL_LIBS)/libQt6*.prl; do \
+		[ ! -f "$$$$prl" ] || $(CP) "$$$$prl" $(1)/$(QT_INSTALL_LIBS)/; \
+	done
 endef
 
 define Build/Install/Metatypes

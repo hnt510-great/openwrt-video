@@ -28,14 +28,12 @@ PKG_LICENSE_FILES:= \
   LICENSES/LicenseRef-MIT-Khronos-old.txt \
   LICENSES/MIT.txt
 
-PKG_BUILD_DEPENDS:=qt6base qt6shadertools/host
-HOST_BUILD_DEPENDS:=qt6base/host
+NATIVE_DEV_DEPENDS:=qt6base-dev libxkbcommon-dev
 
 QT_MODULE:=qtshadertools
 
 include ../common.mk
 include $(INCLUDE_DIR)/package.mk
-include $(INCLUDE_DIR)/host-build.mk
 include $(INCLUDE_DIR)/nls.mk
 include ../cmake.mk
 
@@ -48,11 +46,27 @@ define Package/qt6shadertools
   URL:=https://www.qt.io
 endef
 
-Build/InstallDev = $(Build/InstallDev/Qt)
-
 define Package/qt6shadertools/install
 	$(call Build/Install/Libs,$(1),libQt6ShaderTools)
 endef
 
 $(eval $(call BuildPackage,qt6shadertools))
-$(eval $(call HostBuild))
+
+define Package/qt6shadertools-dev
+  $(call Package/qt6shadertools)
+  TITLE+= development files and qsb
+  DEPENDS:=+qt6shadertools +qt6base-dev
+endef
+
+define Package/qt6shadertools-dev/install
+	$(INSTALL_DIR) $(1)/usr/include/qt6 $(1)/usr/lib/cmake $(1)/usr/lib/pkgconfig \
+		$(1)/usr/lib/qt6/metatypes $(1)/usr/bin/qt6
+	$(CP) $(PKG_INSTALL_DIR)/usr/include/qt6/QtShaderTools $(1)/usr/include/qt6/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libQt6ShaderTools.so $(1)/usr/lib/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/cmake/Qt6ShaderTools* $(1)/usr/lib/cmake/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/Qt6ShaderTools.pc $(1)/usr/lib/pkgconfig/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/qt6/metatypes/qt6shadertools* $(1)/usr/lib/qt6/metatypes/
+	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/qt6/qsb $(1)/usr/bin/qt6/
+endef
+
+$(eval $(call BuildPackage,qt6shadertools-dev))

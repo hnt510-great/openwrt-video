@@ -15,7 +15,6 @@ PKG_SOURCE:=double-conversion-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/google/double-conversion/tar.gz/v$(PKG_VERSION)?
 PKG_HASH:=42fd4d980ea86426e457b24bdfa835a6f5ad9517ddb01cdb42b99ab9c8dd5dc9
 
-HOST_BUILD_DIR:=$(BUILD_DIR_HOST)/double-conversion-$(PKG_VERSION)
 PKG_BUILD_DIR:=$(BUILD_DIR)/double-conversion-$(PKG_VERSION)
 
 PKG_MAINTAINER:=Yaroslav Petrov <info@lank.me>
@@ -26,7 +25,6 @@ CMAKE_INSTALL:=1
 PKG_BUILD_FLAGS:=gc-sections lto
 
 include $(INCLUDE_DIR)/package.mk
-include $(INCLUDE_DIR)/host-build.mk
 include $(INCLUDE_DIR)/cmake.mk
 
 define Package/libdouble-conversion
@@ -49,16 +47,24 @@ CMAKE_OPTIONS += \
 	-DBUILD_SHARED_LIBS=ON \
 	-DBUILD_TESTING=OFF
 
-CMAKE_HOST_OPTIONS += \
-	-DBUILD_SHARED_LIBS=ON \
-	-DBUILD_TESTING=OFF
-
-TARGET_CXXFLAGS += -fno-rtti
-
 define Package/libdouble-conversion/install
 	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/lib*.so* $(1)/usr/lib/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/lib*.so.* $(1)/usr/lib/
 endef
 
 $(eval $(call BuildPackage,libdouble-conversion))
-$(eval $(call HostBuild))
+define Package/libdouble-conversion-dev
+  $(call Package/libdouble-conversion)
+  TITLE+= development files
+  DEPENDS:=+libdouble-conversion
+endef
+
+define Package/libdouble-conversion-dev/install
+	$(INSTALL_DIR) $(1)/usr/include $(1)/usr/lib/cmake $(1)/usr/lib/pkgconfig
+	$(CP) $(PKG_INSTALL_DIR)/usr/include/double-conversion $(1)/usr/include/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libdouble-conversion.so $(1)/usr/lib/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/cmake/double-conversion $(1)/usr/lib/cmake/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/double-conversion.pc $(1)/usr/lib/pkgconfig/
+endef
+
+$(eval $(call BuildPackage,libdouble-conversion-dev))

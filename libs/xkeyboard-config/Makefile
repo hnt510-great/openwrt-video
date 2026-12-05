@@ -35,7 +35,13 @@ define Package/xkeyboard-config/description
   The non-arch keyboard configuration database for X Window.
 endef
 
-define Build/InstallDev
+define Package/xkeyboard-config-dev
+  $(call Package/xkeyboard-config)
+  TITLE+= development files
+  DEPENDS:=+xkeyboard-config
+endef
+
+define Package/xkeyboard-config-dev/install
 	$(INSTALL_DIR) $(1)/usr/share/pkgconfig
 	$(CP) $(PKG_INSTALL_DIR)/usr/share/pkgconfig/xkeyboard-config*.pc \
 		$(1)/usr/share/pkgconfig/
@@ -49,3 +55,4 @@ define Package/xkeyboard-config/install
 endef
 
 $(eval $(call BuildPackage,xkeyboard-config))
+$(eval $(call BuildPackage,xkeyboard-config-dev))

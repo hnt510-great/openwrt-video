@@ -19,22 +19,15 @@ PKG_LICENSE_FILES:= \
   LICENSES/GPL-3.0-only.txt \
   LICENSES/Qt-GPL-exception-1.0.txt
 
-PKG_BUILD_DEPENDS:=qt6base qt6tools/host
-HOST_BUILD_DEPENDS:=qt6base/host qt6quick/host
+NATIVE_DEV_DEPENDS:=qt6quick-dev
 
 QT_MODULE:=qttools
 
 include ../common.mk
 include $(INCLUDE_DIR)/package.mk
-include $(INCLUDE_DIR)/host-build.mk
 include $(INCLUDE_DIR)/nls.mk
 include ../cmake.mk
 
-# The tools are host tools: the host build provides the Qt Linguist tools
-# (lupdate, lrelease, lconvert) and kmap2qmap. The target build compiles
-# nothing, as a cross build takes the tools from the host build. Every other
-# tool is disabled, as is the lookup of the optional modules and libraries
-# they would otherwise be built against.
 QT6TOOLS_OPTIONS:= \
 	-DFEATURE_linguist=ON \
 	-DFEATURE_assistant=OFF \
@@ -63,20 +56,6 @@ QT6TOOLS_OPTIONS:= \
 CMAKE_OPTIONS += \
 	$(QT6TOOLS_OPTIONS) \
 	-DFEATURE_kmap2qmap=OFF \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6InputSupportPrivate=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6Network=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6Qml=ON
-
-# lupdate uses Qt QML to extract translatable strings from QML and JavaScript
-# files. Qt Network is needed, as the host's Qt QML depends on it. kmap2qmap is
-# not built: it is the only tool that needs Qt's private input support, and KF6
-# only needs lrelease from this host build.
-CMAKE_HOST_OPTIONS += \
-	$(QT6TOOLS_OPTIONS) \
-	-DFEATURE_kmap2qmap=OFF \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6DBus=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6Widgets=ON \
-	-DCMAKE_REQUIRE_FIND_PACKAGE_Qt6Network=ON \
 	-DCMAKE_REQUIRE_FIND_PACKAGE_Qt6Qml=ON
 
 define Package/qt6tools
@@ -91,23 +70,31 @@ endef
 define Package/qt6tools/install
 	$(INSTALL_DIR) $(1)/usr/bin/qt6 $(1)/usr/lib
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libQt6UiTools.so.* $(1)/usr/lib/
-	# The Linguist tools are host builds, like moc and uic in qt6base-dev.
-	# x86_64 host and target share the ABI, and the binaries resolve the
-	# target Qt libraries through their RUNPATH. Designer and Linguist (the
-	# GUI applications) remain disabled in this build.
 	for tool in lupdate lrelease lconvert; do \
-		[ ! -x $(STAGING_DIR_HOSTPKG)/bin/qt6/$$$$tool ] || { \
-			$(INSTALL_BIN) $(STAGING_DIR_HOSTPKG)/bin/qt6/$$$$tool \
+		[ ! -x $(PKG_INSTALL_DIR)/usr/bin/qt6/$$$$tool ] || { \
+			$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/qt6/$$$$tool \
 				$(1)/usr/bin/qt6/; \
 			$(LN) qt6/$$$$tool $(1)/usr/bin/$$$$tool; \
 		}; \
 	done
 endef
 
-# The target build is still needed: it installs the CMake packages through
-# which target builds use the tools, e.g. Qt6Linguist, without which
-# qttranslations builds nothing.
-Build/InstallDev = $(Build/InstallDev/Qt)
+define Package/qt6tools-dev
+  $(call Package/qt6tools)
+  TITLE+= development files
+  DEPENDS:=+qt6tools +qt6quick-dev
+endef
+
+define Package/qt6tools-dev/install
+	$(INSTALL_DIR) $(1)/usr/bin/qt6 $(1)/usr/include/qt6 $(1)/usr/lib/cmake \
+		$(1)/usr/lib/pkgconfig $(1)/usr/lib/qt6/metatypes
+	$(INSTALL_BIN) $(addprefix $(PKG_INSTALL_DIR)/usr/bin/qt6/,lcheck lrelease-pro lupdate-pro ltext2id) $(1)/usr/bin/qt6/
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/include/qt6/,QtUiPlugin QtUiTools) $(1)/usr/include/qt6/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libQt6UiTools.so $(1)/usr/lib/
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/lib/cmake/,Qt6Linguist Qt6LinguistTools Qt6UiPlugin Qt6UiTools*) $(1)/usr/lib/cmake/
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/,Qt6Linguist.pc Qt6UiPlugin.pc Qt6UiTools.pc) $(1)/usr/lib/pkgconfig/
+	$(INSTALL_DATA) $(PKG_INSTALL_DIR)/usr/lib/qt6/metatypes/qt6uitools_metatypes.json $(1)/usr/lib/qt6/metatypes/
+endef
 
 $(eval $(call BuildPackage,qt6tools))
-$(eval $(call HostBuild))
+$(eval $(call BuildPackage,qt6tools-dev))

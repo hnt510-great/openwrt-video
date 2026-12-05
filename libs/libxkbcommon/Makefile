@@ -73,14 +73,14 @@ define Package/libxkbcommon-dev
   CATEGORY:=Development
   SUBMENU:=Libraries
   TITLE:=Development files for libxkbcommon
-  DEPENDS:=+libxkbcommon
+  DEPENDS:=+libxkbcommon +libxkbcommon-x11 +libxml2-dev
 endef
 
 define Package/libxkbcommon-dev/install
 	$(INSTALL_DIR) $(1)/usr/include $(1)/usr/lib/pkgconfig
 	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/include/,xkbcommon) $(1)/usr/include/
-	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/lib/,libxkbcommon*.so) $(1)/usr/lib/
-	$(INSTALL_DATA) $(addprefix $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/,xkbcommon*.pc) $(1)/usr/lib/pkgconfig/
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/lib/,libxkbcommon*.so libxkbregistry.so) $(1)/usr/lib/
+	$(INSTALL_DATA) $(addprefix $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/,xkbcommon*.pc xkbregistry.pc) $(1)/usr/lib/pkgconfig/
 endef
 
 $(eval $(call BuildPackage,libxkbcommon))
