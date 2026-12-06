@@ -36,6 +36,7 @@ include ../cmake.mk
 PKG_CONFIG_DEPENDS:= \
     CONFIG_BUILD_qt6base-gui_OPENGL_OPENGLES2 \
     CONFIG_BUILD_qt6base-network_SSL \
+    CONFIG_PACKAGE_qt6labs-wavefrontmesh \
     CONFIG_PACKAGE_qt6quick-qml-debug \
     CONFIG_PACKAGE_qt6quick-widgets
 
@@ -581,6 +582,13 @@ define Package/qt6quick-dev/install
 		$(if $(CONFIG_PACKAGE_qt6labs-wavefrontmesh),, \
 			$(1)/usr/lib/cmake/Qt6LabsWavefrontMesh* \
 			$(1)/usr/lib/pkgconfig/Qt6LabsWavefrontMesh.pc)
+	$(RM) $(foreach lib,LabsStyleKit LabsStyleKitImpl LabsSynchronizer QuickShapesDesignHelpers \
+		$(if $(CONFIG_PACKAGE_qt6labs-wavefrontmesh),,LabsWavefrontMesh), \
+		$(1)/usr/lib/libQt6$(lib).so $(1)/usr/lib/libQt6$(lib).prl) \
+		$(foreach module,labsstylekit labssynchronizer quickshapesdesignhelpers \
+		$(if $(CONFIG_PACKAGE_qt6labs-wavefrontmesh),,labswavefrontmesh), \
+		$(1)/usr/lib/qt6/mkspecs/modules/qt_lib_$(module)*.pri \
+		$(1)/usr/lib/qt6/metatypes/qt6$(module)*_metatypes.json)
 	# Plugin CMake targets describe every QML plugin built for the target.
 	# Runtime packages install only a subset, so keep them out of the
 	# on-device tree; Qt loads QML modules by path at runtime.

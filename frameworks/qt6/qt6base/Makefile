@@ -67,6 +67,7 @@ PKG_CONFIG_DEPENDS:= \
   CONFIG_PACKAGE_qt6base-dbus \
   CONFIG_PACKAGE_qt6base-printsupport \
   CONFIG_PACKAGE_qt6base-plugin-platforms-xcb \
+  CONFIG_PACKAGE_qt6base-plugin-platforms-eglfs \
   CONFIG_PACKAGE_qt6waylandclient \
   CONFIG_PACKAGE_qt6base-plugin-platforms-linuxfb \
   CONFIG_PACKAGE_qt6base-plugin-platforms-vnc \
@@ -613,6 +614,13 @@ define Package/qt6base-dev/install
 			$(1)/usr/lib/cmake/Qt6EglFSDeviceIntegrationPrivate \
 			$(1)/usr/lib/cmake/Qt6EglFsKmsGbmSupportPrivate \
 			$(1)/usr/lib/cmake/Qt6EglFsKmsSupportPrivate)
+	$(if $(CONFIG_PACKAGE_qt6base-plugin-platforms-eglfs),, \
+		$(RM) $(foreach lib,EglFSDeviceIntegration EglFsKmsGbmSupport EglFsKmsSupport, \
+			$(1)/usr/lib/libQt6$(lib).so $(1)/usr/lib/libQt6$(lib).prl) \
+			$(1)/usr/lib/qt6/mkspecs/modules/qt_lib_eglfs*_private.pri \
+			$(1)/usr/lib/qt6/metatypes/qt6eglfs*_metatypes.json)
+	$(SED) 's|^set(QT_SOURCE_TREE "/work/src"|set(QT_SOURCE_TREE "/usr/src/qt6base-$(PKG_VERSION)"|' \
+		$(1)/usr/lib/cmake/Qt6BuildInternals/QtBuildInternalsExtra.cmake
 	# OpenWrt links Qt shared libraries with -Wl,-Bsymbolic-functions even
 	# when FEATURE_reduce_relocations=OFF. Require PIC for consumers built
 	# via pkg-config or CMake so taking &Class::signal resolves through the
