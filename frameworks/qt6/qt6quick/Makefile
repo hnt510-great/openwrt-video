@@ -8,7 +8,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=qt6declarative
-PKG_RELEASE:=2
+PKG_RELEASE:=1
 PKG_HASH:=6d6db328a02ae3bb0b1e6944aeef8dfe44cd6b55ab59b1708bbf0400f5759cb5
 
 PKG_MAINTAINER:=Mirko Vogt <mirko-openwrt@nanl.de>

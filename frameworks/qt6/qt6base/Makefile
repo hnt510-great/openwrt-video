@@ -13,7 +13,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=qt6base
-PKG_RELEASE:=2
+PKG_RELEASE:=1
 PKG_HASH:=46de0710b594945a5d446ae44354daa386141c6903c53781b2ca547bc62f8f8f
 
 PKG_MAINTAINER:=Mirko Vogt <mirko-openwrt@nanl.de>
