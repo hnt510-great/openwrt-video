@@ -15,12 +15,17 @@ PKG_MAINTAINER:=Daniel Golle <daniel@makrotopia.org>
 PKG_LICENSE:=BSD-3-Clause BSD-2-Clause MIT Apache GPL-3.0-or-later
 PKG_LICENSE_FILES:=LICENSE.txt
 
-CMAKE_INSTALL:=1
+NATIVE_DEV_DEPENDS:=spirv-headers spirv-tools-dev
+NATIVE_TOOL_DEPENDS:=cmake ninja python3
 PKG_BUILD_FLAGS:=gc-sections no-lto
 
 include $(INCLUDE_DIR)/package.mk
-include $(INCLUDE_DIR)/host-build.mk
 include $(INCLUDE_DIR)/cmake.mk
+
+CMAKE_OPTIONS += \
+	-DBUILD_SHARED_LIBS=ON \
+	-DENABLE_OPT=ON \
+	-DALLOW_EXTERNAL_SPIRV_TOOLS=ON
 
 define Package/glslang
   SECTION:=libs
@@ -30,26 +35,24 @@ define Package/glslang
   DEPENDS:=+libstdcpp
 endef
 
-define Package/glslang/description
-Khronos-reference front end for GLSL/ESSL, partial front end for HLSL, and a SPIR-V generator.
+define Package/glslang-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=Glslang headers and CMake package
+  DEPENDS:=+glslang +spirv-tools-dev
 endef
 
-CMAKE_OPTIONS += \
-	-DBUILD_SHARED_LIBS=ON \
-	-DBUILD_TESTING=OFF \
-	-DENABLE_OPT=0
-
-CMAKE_HOST_OPTIONS += \
-	-DBUILD_SHARED_LIBS=OFF \
-	-DBUILD_TESTING=OFF \
-	-DENABLE_OPT=0
-
-TARGET_CXXFLAGS += -fno-rtti
-
 define Package/glslang/install
+	$(INSTALL_DIR) $(1)/usr/bin $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/bin/glslang* $(1)/usr/bin/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/lib*.so.* $(1)/usr/lib/
+endef
+
+define Package/glslang-dev/install
 	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/lib*.so* $(1)/usr/lib/
+	$(CP) $(PKG_INSTALL_DIR)/usr/include $(1)/usr/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/cmake $(PKG_INSTALL_DIR)/usr/lib/lib*.so $(1)/usr/lib/
 endef
 
 $(eval $(call BuildPackage,glslang))
-$(eval $(call HostBuild))
+$(eval $(call BuildPackage,glslang-dev))

@@ -24,7 +24,7 @@ define Package/vulkan-headers
   CATEGORY:=Development
   TITLE:=Vulkan Headers
   URL:=https://github.com/KhronosGroup/Vulkan-Headers
-  BUILDONLY:=1
+  PKGARCH:=all
 endef
 
 define Package/vulkan-headers/description
@@ -32,7 +32,9 @@ Vulkan header files and API registry.
 endef
 
 define Package/vulkan-headers/install
-true
+	$(INSTALL_DIR) $(1)/usr/include $(1)/usr/share
+	$(CP) $(PKG_INSTALL_DIR)/usr/include/{vulkan,vk_video} $(1)/usr/include/
+	$(CP) $(PKG_INSTALL_DIR)/usr/share/{cmake,vulkan} $(1)/usr/share/
 endef
 
 $(eval $(call BuildPackage,vulkan-headers))

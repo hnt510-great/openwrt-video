@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=seatd
 PKG_VERSION:=0.9.3
-PKG_RELEASE:=3
+PKG_RELEASE:=1
 
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://git.sr.ht/~kennylevinsen/seatd
@@ -13,11 +13,12 @@ PKG_MAINTAINER:=Daniel Golle <daniel@makrotopia.org>
 PKG_LICENSE:=MIT
 
 PKG_INSTALL:=1
-PKG_BUILD_DEPENDS:=wayland/host
 # upstream meson auto-enables -fhardened (which implies
 # -fstack-check=specific); MIPS16 codegen does not implement that and
 # the compile aborts. Build seatd as plain MIPS32 on those targets.
 PKG_BUILD_FLAGS:=no-mips16
+
+NATIVE_DEV_DEPENDS:=systemd-dev
 
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/meson.mk
@@ -56,13 +57,19 @@ MESON_ARGS += \
 	-Dman-pages=disabled \
 	-Ddefaultpath="/tmp/run/seatd.sock"
 
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr/include
-	$(CP) $(PKG_INSTALL_DIR)/usr/include/* $(1)/usr/include/
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/lib*.so* $(1)/usr/lib/
-	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/*.pc $(1)/usr/lib/pkgconfig
+define Package/libseat-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  SUBMENU:=Libraries
+  TITLE:=Development files for libseat
+  DEPENDS:=+libseat
+endef
+
+define Package/libseat-dev/install
+	$(INSTALL_DIR) $(1)/usr/include $(1)/usr/lib/pkgconfig
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/include/,libseat.h) $(1)/usr/include/
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/lib/,libseat.so) $(1)/usr/lib/
+	$(INSTALL_DATA) $(addprefix $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/,libseat.pc) $(1)/usr/lib/pkgconfig/
 endef
 
 define Package/libseat/install
@@ -78,4 +85,5 @@ define Package/seatd/install
 endef
 
 $(eval $(call BuildPackage,libseat))
+$(eval $(call BuildPackage,libseat-dev))
 $(eval $(call BuildPackage,seatd))

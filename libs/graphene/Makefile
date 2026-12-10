@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=graphene
-PKG_RELEASE:=4
+PKG_RELEASE:=1
 PKG_CONFIG_DEPENDS:=CONFIG_PACKAGE_gtk4
 
 PKG_SOURCE_PROTO:=git
@@ -20,12 +20,7 @@ PKG_FORTIFY_SOURCE:=0
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/meson.mk
 
-# Metadata scans ignore .config, so declare the GIR build deps conditionally.
-PKG_BUILD_DEPENDS += PACKAGE_gtk4:gobject-introspection/host PACKAGE_gtk4:gobject-introspection PACKAGE_gtk4:glib2-gir
-ifneq ($(CONFIG_PACKAGE_gtk4),)
-PKG_BUILD_DEPENDS+=glib2-gir
-include $(INCLUDE_DIR)/gobject-introspection.mk
-endif
+NATIVE_DEV_DEPENDS:=glib2-dev PACKAGE_gtk4:glib2-gir-dev
 
 MESON_ARGS += \
 	-Dgtk_doc=false \
@@ -47,24 +42,30 @@ define Package/libgraphene/description
  A thin layer of types for graphic libraries
 endef
 
-define Build/InstallDev
+define Package/libgraphene-dev
+  $(call Package/libgraphene)
+  TITLE+= development files
+  DEPENDS:=+libgraphene
+endef
+
+define Package/libgraphene-dev/install
 	$(INSTALL_DIR) $(1)/usr/include/graphene-1.0
 	$(CP) $(PKG_INSTALL_DIR)/usr/include/graphene-1.0/*.h $(1)/usr/include/graphene-1.0
 	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.so* $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.so $(1)/usr/lib
 	$(INSTALL_DIR) $(1)/usr/lib/graphene-1.0/include/
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/graphene-1.0/include/*.h $(1)/usr/lib/graphene-1.0/include
 	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/*.pc $(1)/usr/lib/pkgconfig
 	$(if $(CONFIG_PACKAGE_gtk4),$(INSTALL_DIR) $(1)/usr/share/gir-1.0 $(1)/usr/lib/girepository-1.0)
 	$(if $(CONFIG_PACKAGE_gtk4),$(CP) $(PKG_INSTALL_DIR)/usr/share/gir-1.0/. $(1)/usr/share/gir-1.0/)
-	$(if $(CONFIG_PACKAGE_gtk4),$(CP) $(PKG_INSTALL_DIR)/usr/lib/girepository-1.0/. $(1)/usr/lib/girepository-1.0/)
 endef
 
 define Package/libgraphene/install
 	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.so* $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.so.* $(1)/usr/lib
 	$(if $(CONFIG_PACKAGE_gtk4),$(CP) $(PKG_INSTALL_DIR)/usr/lib/girepository-1.0 $(1)/usr/lib/)
 endef
 
 $(eval $(call BuildPackage,libgraphene))
+$(eval $(call BuildPackage,libgraphene-dev))

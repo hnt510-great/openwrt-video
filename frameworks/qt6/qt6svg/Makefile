@@ -21,14 +21,12 @@ PKG_LICENSE_FILES:= \
   LICENSES/GPL-3.0-only.txt \
   LICENSES/HPND-sell-variant.txt
 
-PKG_BUILD_DEPENDS:=qt6base qt6shadertools/host
-HOST_BUILD_DEPENDS:=qt6base/host
+NATIVE_DEV_DEPENDS:=qt6base-dev libxkbcommon-dev
 
 QT_MODULE:=qtsvg
 
 include ../common.mk
 include $(INCLUDE_DIR)/package.mk
-include $(INCLUDE_DIR)/host-build.mk
 include $(INCLUDE_DIR)/nls.mk
 include ../cmake.mk
 
@@ -37,9 +35,6 @@ PKG_CONFIG_DEPENDS:=CONFIG_PACKAGE_qt6svg-widgets
 # libQt6SvgWidgets is built whenever Widgets is found
 CMAKE_OPTIONS += \
 	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6Widgets=$(if $(CONFIG_PACKAGE_qt6svg-widgets),OFF,ON)
-
-CMAKE_HOST_OPTIONS += \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6Widgets=ON
 
 define Package/qt6svg/Default
   SECTION:=video-frameworks
@@ -66,8 +61,6 @@ define Package/qt6svg-dev
   DEPENDS:=+qt6base-dev +qt6svg +PACKAGE_qt6svg-widgets:qt6svg-widgets
 endef
 
-Build/InstallDev = $(Build/InstallDev/Qt)
-
 define Package/qt6svg/install
 	$(call Build/Install/Libs,$(1),libQt6Svg)
 	$(call Build/Install/Plugins,$(1),imageformats,libqsvg)
@@ -81,15 +74,16 @@ endef
 define Package/qt6svg-dev/install
 	$(INSTALL_DIR) $(1)/usr/include/qt6 $(1)/usr/lib/cmake \
 		$(1)/usr/lib/pkgconfig $(1)/usr/lib/qt6/metatypes
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libQt6Svg*.so $(1)/usr/lib/
 	$(CP) $(PKG_INSTALL_DIR)/usr/include/qt6/. $(1)/usr/include/qt6/
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/cmake/Qt6Svg* $(1)/usr/lib/cmake/
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/Qt6Svg*.pc \
 		$(1)/usr/lib/pkgconfig/
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/qt6/metatypes/. \
 		$(1)/usr/lib/qt6/metatypes/
+	$(call Build/Install/QmakeDev,$(1))
 endef
 
 $(eval $(call BuildPackage,qt6svg))
 $(eval $(call BuildPackage,qt6svg-widgets))
 $(eval $(call BuildPackage,qt6svg-dev))
-$(eval $(call HostBuild))

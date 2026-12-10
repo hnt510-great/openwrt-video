@@ -13,43 +13,56 @@ PKG_LICENSE:=MIT
 PKG_LICENSE_FILES:=LICENSE
 
 PKG_BUILD_DIR:=$(BUILD_DIR)/SPIRV-Tools-vulkan-sdk-$(PKG_VERSION)
-HOST_BUILD_DIR:=$(BUILD_DIR_HOST)/SPIRV-Tools-vulkan-sdk-$(PKG_VERSION)
 
-PKG_BUILD_DEPENDS:=spirv-headers
-HOST_BUILD_DEPENDS:=spirv-headers/host
-
-CMAKE_BINARY_SUBDIR:=build
-CMAKE_INSTALL:=1
+NATIVE_DEV_DEPENDS:=spirv-headers
+NATIVE_TOOL_DEPENDS:=cmake ninja python3
 
 include $(INCLUDE_DIR)/package.mk
-include $(INCLUDE_DIR)/host-build.mk
 include $(INCLUDE_DIR)/cmake.mk
 
 CMAKE_OPTIONS += \
-	-DSPIRV-Headers_SOURCE_DIR=$(STAGING_DIR)/usr \
+	-DBUILD_SHARED_LIBS=OFF \
+	-DSPIRV-Headers_SOURCE_DIR=/usr \
 	-DSPIRV_SKIP_TESTS=ON \
 	-DSPIRV_WERROR=OFF
 
-CMAKE_HOST_OPTIONS += \
-	-DSPIRV-Headers_SOURCE_DIR=$(STAGING_DIR_HOSTPKG) \
-	-DSPIRV_SKIP_TESTS=ON \
-	-DSPIRV_WERROR=OFF
+define Package/libspirv-tools
+  SECTION:=libs
+  CATEGORY:=Libraries
+  TITLE:=SPIR-V shared library
+  DEPENDS:=+libstdcpp
+endef
 
 define Package/spirv-tools
   SECTION:=devel
   CATEGORY:=Development
-  TITLE:=SPIR-V Tools
-  URL:=https://github.com/KhronosGroup/SPIRV-Tools
-  BUILDONLY:=1
+  TITLE:=SPIR-V assembler, validator and tools
+  DEPENDS:=+libstdcpp
 endef
 
-define Package/spirv-tools/description
-The LLVM Project is a collection of modular and reusable compiler and toolchain technologies.
+define Package/spirv-tools-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  TITLE:=SPIR-V Tools development files
+  DEPENDS:=+libspirv-tools +spirv-tools +spirv-headers
+endef
+
+define Package/libspirv-tools/install
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libSPIRV-Tools-shared.so* $(1)/usr/lib/
 endef
 
 define Package/spirv-tools/install
-true
+	$(INSTALL_DIR) $(1)/usr/bin
+	$(CP) $(PKG_INSTALL_DIR)/usr/bin/spirv-* $(1)/usr/bin/
 endef
 
+define Package/spirv-tools-dev/install
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/include $(1)/usr/
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/lib/,cmake pkgconfig libSPIRV-Tools*.a) $(1)/usr/lib/
+endef
+
+$(eval $(call BuildPackage,libspirv-tools))
 $(eval $(call BuildPackage,spirv-tools))
-$(eval $(call HostBuild))
+$(eval $(call BuildPackage,spirv-tools-dev))

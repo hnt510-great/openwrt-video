@@ -13,21 +13,12 @@ PKG_LICENSE:=MIT
 PKG_LICENSE_FILES:=LICENSE
 
 PKG_BUILD_DIR:=$(BUILD_DIR)/SPIRV-Headers-vulkan-sdk-$(PKG_VERSION)
-HOST_BUILD_DIR:=$(BUILD_DIR_HOST)/SPIRV-Headers-vulkan-sdk-$(PKG_VERSION)
 
-CMAKE_BINARY_SUBDIR := build
-#PKG_BUILD_DEPENDS:=llvm
-#HOST_BUILD_DEPENDS:=llvm/host
-
-CMAKE_INSTALL:=1
+PKGARCH:=all
+NATIVE_TOOL_DEPENDS:=cmake ninja
 
 include $(INCLUDE_DIR)/package.mk
-include $(INCLUDE_DIR)/host-build.mk
 include $(INCLUDE_DIR)/cmake.mk
-
-CMAKE_HOST_OPTIONS += \
-	-DSPIRV_HEADERS_ENABLE_TESTS=OFF \
-	-DSPIRV_HEADERS_ENABLE_INSTALL=ON
 
 CMAKE_OPTIONS += \
 	-DSPIRV_HEADERS_ENABLE_TESTS=OFF \
@@ -36,18 +27,14 @@ CMAKE_OPTIONS += \
 define Package/spirv-headers
   SECTION:=devel
   CATEGORY:=Development
-  TITLE:=SPIR-V Headers
+  TITLE:=SPIR-V headers and grammar
   URL:=https://github.com/KhronosGroup/SPIRV-Headers
-  BUILDONLY:=1
-endef
-
-define Package/spirv-headers/description
-The LLVM Project is a collection of modular and reusable compiler and toolchain technologies.
+  PKGARCH:=all
 endef
 
 define Package/spirv-headers/install
-true
+	$(INSTALL_DIR) $(1)/usr
+	$(CP) $(PKG_INSTALL_DIR)/usr/include $(PKG_INSTALL_DIR)/usr/share $(1)/usr/
 endef
 
 $(eval $(call BuildPackage,spirv-headers))
-$(eval $(call HostBuild))

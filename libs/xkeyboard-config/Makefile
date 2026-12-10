@@ -15,15 +15,10 @@ PKG_LICENSE_FILES:=COPYING
 PKG_INSTALL:=1
 PKG_BUILD_PARALLEL:=1
 
-PKG_BUILD_DEPENDS:=libxslt/host perl-xml-parser/host python3/host
-
-MESON_USE_STAGING_PYTHON:=1
+NATIVE_TOOL_DEPENDS:=xsltproc perl-xml-parser python3 $(if $(CONFIG_BUILD_NLS),gettext-tools)
 
 include $(INCLUDE_DIR)/package.mk
-include $(TOPDIR)/feeds/packages/lang/python/python3-host.mk
 include $(INCLUDE_DIR)/meson.mk
-
-MESON_VARS += PYTHONPATH="$(HOST_PYTHON3PATH)"
 
 MESON_ARGS += \
 	-Dnls=$(if $(CONFIG_BUILD_NLS),true,false)
@@ -40,7 +35,13 @@ define Package/xkeyboard-config/description
   The non-arch keyboard configuration database for X Window.
 endef
 
-define Build/InstallDev
+define Package/xkeyboard-config-dev
+  $(call Package/xkeyboard-config)
+  TITLE+= development files
+  DEPENDS:=+xkeyboard-config
+endef
+
+define Package/xkeyboard-config-dev/install
 	$(INSTALL_DIR) $(1)/usr/share/pkgconfig
 	$(CP) $(PKG_INSTALL_DIR)/usr/share/pkgconfig/xkeyboard-config*.pc \
 		$(1)/usr/share/pkgconfig/
@@ -54,3 +55,4 @@ define Package/xkeyboard-config/install
 endef
 
 $(eval $(call BuildPackage,xkeyboard-config))
+$(eval $(call BuildPackage,xkeyboard-config-dev))

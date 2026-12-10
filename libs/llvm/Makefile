@@ -9,24 +9,38 @@ PKG_SOURCE_URL:=https://github.com/llvm/llvm-project/releases/download/llvmorg-$
 PKG_HASH:=d3b86ab29cfb4445a6652e5c2642ccc75e04e38084dde3701d323320f35a31da
 PKG_CPE_ID:=cpe:/a:llvm:llvm
 
+LLVM_MAJOR_VERSION:=$(firstword $(subst ., ,$(PKG_VERSION)))
+
 SPIRV_LLVM_TRANSLATOR_VERSION:=23.1.3
 SPIRV_LLVM_TRANSLATOR_FILE:=SPIRV-LLVM-Translator-$(SPIRV_LLVM_TRANSLATOR_VERSION).tar.gz
 SPIRV_LLVM_TRANSLATOR_URL:=https://codeload.github.com/KhronosGroup/SPIRV-LLVM-Translator/tar.gz/v$(SPIRV_LLVM_TRANSLATOR_VERSION)?
 SPIRV_LLVM_TRANSLATOR_HASH:=9ed57de3f31c575c836bef8f05ce5dfa98a8d80e64d948a02aac83c2e124f842
 
-HOST_BUILD_DIR:=$(BUILD_DIR_HOST)/llvm-mesa/$(PKG_NAME)-$(PKG_VERSION).src
-PKG_BUILD_DIR:=$(BUILD_DIR)/llvm-mesa/$(PKG_NAME)-$(PKG_VERSION).src
+PKG_MAINTAINER:=OpenWrt Developers
+PKG_LICENSE:=Apache-2.0 WITH LLVM-exception
+PKG_LICENSE_FILES:=LICENSE.TXT
 
-CMAKE_BINARY_SUBDIR:=build
+PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION).src
+
 CMAKE_SOURCE_SUBDIR:=llvm
+CMAKE_BINARY_SUBDIR:=openwrt-native-build
 
-HOST_BUILD_DEPENDS:=spirv-headers/host spirv-tools/host
-PKG_BUILD_DEPENDS:=llvm/host spirv-headers spirv-tools
+PKG_CONFIG_DEPENDS:= \
+	CONFIG_LLVM_TARGET_X86 CONFIG_LLVM_TARGET_BPF \
+	CONFIG_LLVM_TARGET_AMDGPU CONFIG_LLVM_TARGET_NVPTX \
+	CONFIG_LLVM_ENABLE_LLD CONFIG_LLVM_ENABLE_SPIRV_TRANSLATOR \
+	CONFIG_LLVM_LINK_DYLIB CONFIG_LLVM_ENABLE_RTTI \
+	CONFIG_LLVM_ENABLE_ZLIB CONFIG_LLVM_ENABLE_ZSTD CONFIG_LLVM_ENABLE_LIBXML2 \
+	CONFIG_LLVM_ENABLE_ASSERTIONS CONFIG_LLVM_PARALLEL_LINK_JOBS
 
-CMAKE_INSTALL:=1
+NATIVE_DEV_DEPENDS:= \
+	LLVM_ENABLE_SPIRV_TRANSLATOR:spirv-headers LLVM_ENABLE_SPIRV_TRANSLATOR:spirv-tools-dev \
+	LLVM_ENABLE_ZLIB:zlib-dev LLVM_ENABLE_ZSTD:libzstd-dev LLVM_ENABLE_LIBXML2:libxml2-dev
+NATIVE_TOOL_DEPENDS:=cmake ninja pkgconf python3
+# LLVM uses a Ninja link pool for memory-intensive links.
+PKG_BUILD_FLAGS:=no-lto
 
 include $(INCLUDE_DIR)/package.mk
-include $(INCLUDE_DIR)/host-build.mk
 include $(INCLUDE_DIR)/cmake.mk
 
 define Download/spirv-llvm-translator
@@ -35,242 +49,217 @@ define Download/spirv-llvm-translator
   HASH:=$(SPIRV_LLVM_TRANSLATOR_HASH)
 endef
 
-ifneq ($(HOST_OS),Linux)
-  HOST_CFLAGS := $(filter-out -I$(STAGING_DIR_HOST)/include,$(HOST_CFLAGS))
-  HOST_CXXFLAGS := $(filter-out -I$(STAGING_DIR_HOST)/include,$(HOST_CXXFLAGS))
-endif
-
-LLVM_MESA_PREFIX = llvm-mesa-$(PKG_VERSION).$(HOST_OS)-$(HOST_ARCH)
-
-CMAKE_HOST_INSTALL_PREFIX = $(STAGING_DIR_HOST)/$(LLVM_MESA_PREFIX)
-
-CMAKE_HOST_OPTIONS += \
-	-DBUILD_SHARED_LIBS=OFF \
-	-DCMAKE_SKIP_RPATH=OFF \
-	-DCOMPILER_RT_BUILD_SANITIZERS=OFF \
-	-DCOMPILER_RT_BUILD_XRAY=OFF \
-	-DCOMPILER_RT_BUILD_LIBFUZZER=OFF \
-	-DCOMPILER_RT_BUILD_PROFILE=OFF \
-	-DCOMPILER_RT_BUILD_MEMPROF=OFF \
-	-DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD= \
-	-DLLVM_TARGETS_TO_BUILD= \
-	-DLLVM_ENABLE_PROJECTS="clang" \
-	-DLLVM_INCLUDE_BENCHMARKS=OFF \
-	-DLLVM_INCLUDE_DOCS=OFF \
-	-DLLVM_INCLUDE_EXAMPLES=OFF \
-	-DLLVM_INCLUDE_TESTS=OFF \
-	-DLLVM_ENABLE_ASSERTIONS=OFF \
-	-DLLVM_ENABLE_BINDINGS=OFF \
-	-DLLVM_ENABLE_IDE=OFF \
-	-DLLVM_ENABLE_LIBEDIT=OFF \
-	-DLLVM_ENABLE_LIBPFM=OFF \
-	-DLLVM_ENABLE_LIBXML2=OFF \
-	-DLLVM_ENABLE_OCAMLDOC=OFF \
-	-DLLVM_ENABLE_TERMINFO=OFF \
-	-DLLVM_ENABLE_Z3_SOLVER=OFF \
-	-DLLVM_ENABLE_ZLIB=OFF \
-	-DLLVM_ENABLE_ZSTD=OFF \
-	-DLLVM_PARALLEL_LINK_JOBS=1 \
-	-DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR=$(STAGING_DIR_HOSTPKG) \
-	-DLLVM_SPIRV_INCLUDE_TESTS=OFF
-
-LLVM_TARGET_TRIPLE:=$(subst muslgnueabi,musleabi,$(subst openwrt,unknown,$(REAL_GNU_TARGET_NAME)))
-
-LLVM_TARGET_ARCH:=$(ARCH)
-LLVM_TARGETS_TO_BUILD:=
-LLVM_EXPERIMENTAL_TARGETS_TO_BUILD:=
-
-ifeq ($(ARCH),i386)
-  LLVM_TARGETS_TO_BUILD:=X86
-else
-ifeq ($(ARCH),i586)
-  LLVM_TARGETS_TO_BUILD:=X86
-else
-ifeq ($(ARCH),i686)
-  LLVM_TARGETS_TO_BUILD:=X86
-else
-TARGET_LDFLAGS += $(if $(CONFIG_HAS_ATOMIC64),,-latomic)
-
-ifeq ($(ARCH),x86_64)
-  LLVM_TARGETS_TO_BUILD:=X86
-else
-ifeq ($(ARCH),aarch64)
-  LLVM_TARGETS_TO_BUILD:=AArch64
-else
-ifneq ($(findstring arm,$(ARCH)),)
-  LLVM_TARGETS_TO_BUILD:=ARM
-else
-ifeq ($(ARCH),arc)
-  LLVM_EXPERIMENTAL_TARGETS_TO_BUILD:=ARC
-else
-ifneq ($(findstring loongarch,$(ARCH)),)
-  LLVM_TARGETS_TO_BUILD:=LoongArch
-else
-ifneq ($(findstring mips,$(ARCH)),)
-  LLVM_TARGETS_TO_BUILD:=Mips
-else
-ifneq ($(findstring powerpc,$(ARCH)),)
-  LLVM_TARGETS_TO_BUILD:=PowerPC
-else
-ifneq ($(findstring riscv,$(ARCH)),)
-  LLVM_TARGETS_TO_BUILD:=RISCV
-else
-  LLVM_TARGETS_TO_BUILD:=$(LLVM_TARGET_ARCH)
-endif
-endif
-endif
-endif
-endif
-endif
-endif
-endif
-endif
-endif
-endif
-
-# always include GPU targets
-LLVM_TARGETS_TO_BUILD+=AMDGPU
-LLVM_TARGETS_TO_BUILD+=NVPTX
+LLVM_TARGETS:= \
+	$(if $(CONFIG_LLVM_TARGET_X86),X86) \
+	$(if $(CONFIG_LLVM_TARGET_BPF),BPF) \
+	$(if $(CONFIG_LLVM_TARGET_AMDGPU),AMDGPU) \
+	$(if $(CONFIG_LLVM_TARGET_NVPTX),NVPTX)
+LLVM_SYSTEM_LIBS:=+LLVM_ENABLE_ZLIB:zlib +LLVM_ENABLE_ZSTD:libzstd +LLVM_ENABLE_LIBXML2:libxml2
+# Keep both build modes resolvable in the same package metadata.
+LLVM_LINK_DEPS:=+LLVM_LINK_DYLIB:libllvm $(LLVM_SYSTEM_LIBS)
 
 CMAKE_OPTIONS += \
 	-DBUILD_SHARED_LIBS=OFF \
-	-DCMAKE_CROSSCOMPILING=True \
-	-DCMAKE_SKIP_RPATH=OFF \
-	-DCOMPILER_RT_BUILD_SANITIZERS=OFF \
-	-DCOMPILER_RT_BUILD_XRAY=OFF \
-	-DCOMPILER_RT_BUILD_LIBFUZZER=OFF \
-	-DCOMPILER_RT_BUILD_PROFILE=OFF \
-	-DCOMPILER_RT_BUILD_MEMPROF=OFF \
-	-DLLVM_TARGET_ARCH=$(LLVM_TARGET_ARCH) \
-	-DLLVM_TARGETS_TO_BUILD="$(subst $(space),;,$(LLVM_TARGETS_TO_BUILD))" \
-	-DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD="$(subst $(space),;,$(LLVM_EXPERIMENTAL_TARGETS_TO_BUILD))" \
-	-DLLVM_DEFAULT_TARGET_TRIPLE=$(LLVM_TARGET_TRIPLE) \
-	-DLLVM_HOST_TRIPLE=$(LLVM_TARGET_TRIPLE) \
-	-DLLVM_NATIVE_TOOL_DIR="$(STAGING_DIR_HOST)/llvm-mesa/bin" \
-	-DLLVM_ENABLE_PROJECTS="clang" \
+	-DLLVM_TARGETS_TO_BUILD="$(subst $(space),;,$(strip $(LLVM_TARGETS)))" \
+	-DLLVM_TARGET_ARCH=X86 \
+	-DLLVM_DEFAULT_TARGET_TRIPLE=x86_64-openwrt-linux-gnu \
+	-DLLVM_HOST_TRIPLE=x86_64-openwrt-linux-gnu \
+	-DDEFAULT_SYSROOT="" \
+	-DLLVM_ENABLE_PROJECTS="clang$(if $(CONFIG_LLVM_ENABLE_LLD),;lld)" \
 	-DLLVM_INCLUDE_BENCHMARKS=OFF \
 	-DLLVM_INCLUDE_DOCS=OFF \
 	-DLLVM_INCLUDE_EXAMPLES=OFF \
 	-DLLVM_INCLUDE_TESTS=OFF \
-	-DLLVM_ENABLE_ASSERTIONS=OFF \
+	-DCLANG_INCLUDE_TESTS=OFF \
+	-DLLD_INCLUDE_TESTS=OFF \
 	-DLLVM_ENABLE_BINDINGS=OFF \
-	-DLLVM_ENABLE_IDE=OFF \
 	-DLLVM_ENABLE_LIBEDIT=OFF \
 	-DLLVM_ENABLE_LIBPFM=OFF \
-	-DLLVM_ENABLE_LIBXML2=OFF \
-	-DLLVM_ENABLE_OCAMLDOC=OFF \
-	-DLLVM_ENABLE_RTTI=ON \
+	-DLLVM_ENABLE_CURL=OFF \
+	-DLLVM_ENABLE_HTTPLIB=OFF \
 	-DLLVM_ENABLE_TERMINFO=OFF \
 	-DLLVM_ENABLE_Z3_SOLVER=OFF \
-	-DLLVM_ENABLE_ZLIB=OFF \
-	-DLLVM_ENABLE_ZSTD=OFF \
-	-DLLVM_PARALLEL_LINK_JOBS=1 \
-	-DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR=$(STAGING_DIR)/usr \
-	-DLLVM_SPIRV_INCLUDE_TESTS=OFF
+	-DLLVM_BUILD_TOOLS=ON \
+	-DLLVM_INSTALL_UTILS=OFF \
+	-DLLVM_CONFIG_INSTALL_TREE_ONLY=ON \
+	-DLLVM_PARALLEL_LINK_JOBS=$(or $(CONFIG_LLVM_PARALLEL_LINK_JOBS),2) \
+	$(call cmake_bool,CONFIG_LLVM_LINK_DYLIB,LLVM_BUILD_LLVM_DYLIB LLVM_LINK_LLVM_DYLIB CLANG_LINK_CLANG_DYLIB) \
+	$(call cmake_bool,CONFIG_LLVM_ENABLE_RTTI,LLVM_ENABLE_RTTI) \
+	$(call cmake_bool,CONFIG_LLVM_ENABLE_ASSERTIONS,LLVM_ENABLE_ASSERTIONS) \
+	-DLLVM_ENABLE_ZLIB=$(if $(CONFIG_LLVM_ENABLE_ZLIB),FORCE_ON,OFF) \
+	-DLLVM_ENABLE_ZSTD=$(if $(CONFIG_LLVM_ENABLE_ZSTD),FORCE_ON,OFF) \
+	-DLLVM_ENABLE_LIBXML2=$(if $(CONFIG_LLVM_ENABLE_LIBXML2),FORCE_ON,OFF) \
+	$(if $(CONFIG_LLVM_ENABLE_SPIRV_TRANSLATOR), \
+		-DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR=/usr \
+		-DLLVM_SPIRV_INCLUDE_TESTS=OFF \
+		-DLLVM_TOOL_SPIRV_LLVM_TRANSLATOR_$(SPIRV_LLVM_TRANSLATOR_VERSION)_BUILD=ON, \
+		-DLLVM_TOOL_SPIRV_LLVM_TRANSLATOR_$(SPIRV_LLVM_TRANSLATOR_VERSION)_BUILD=OFF)
 
-define Package/llvm
-  SECTION:=devel
-  CATEGORY:=Development
-  TITLE:=LLVM
-  URL:=https://llvm.org/
-  DEPENDS:=@(!powerpc64&&!powerpc||BROKEN)
-  BUILDONLY:=1
+define Build/Patch
+	$(STAGING_DIR_HOST)/bin/libdeflate-gzip -dc $(DL_DIR)/$(SPIRV_LLVM_TRANSLATOR_FILE) | \
+		$(TAR) -C $(PKG_BUILD_DIR)/llvm/projects $(TAR_OPTIONS)
+	$(call Build/Patch/Default)
 endef
 
-define Package/llvm/description
-The LLVM Project is a collection of modular and reusable compiler and toolchain technologies.
+define Package/llvm-library
+  SECTION:=libs
+  CATEGORY:=Libraries
+  URL:=https://llvm.org/
+  DEPENDS:=+libstdcpp
+endef
+
+define Package/llvm-program
+  SECTION:=devel
+  CATEGORY:=Development
+  SUBMENU:=LLVM
+  URL:=https://llvm.org/
+endef
+
+define Package/libllvm
+  $(call Package/llvm-library)
+  TITLE:=LLVM shared library
+  DEPENDS+=@LLVM_LINK_DYLIB $(LLVM_SYSTEM_LIBS)
 endef
 
 define Package/libclang
-  SECTION:=libs
-  CATEGORY:=Libraries
-  TITLE:=LLVM Clang library
-  URL:=https://llvm.org/
-  DEPENDS:=@(!powerpc64&&!powerpc||BROKEN) $(ATOMIC64_DEPENDS) +libstdcpp
+  $(call Package/llvm-library)
+  TITLE:=Clang C API library
+  DEPENDS+=$(LLVM_LINK_DEPS)
 endef
 
 define Package/libclang-cpp
-  SECTION:=libs
-  CATEGORY:=Libraries
-  TITLE:=LLVM Clang C++ library
-  URL:=https://llvm.org/
-  DEPENDS:=@(!powerpc64&&!powerpc||BROKEN) $(ATOMIC64_DEPENDS) +libstdcpp
+  $(call Package/llvm-library)
+  TITLE:=Clang C++ shared library
+  DEPENDS+=$(LLVM_LINK_DEPS)
 endef
 
 define Package/liblto
-  SECTION:=libs
-  CATEGORY:=Libraries
-  TITLE:=LLVM LTO library
-  URL:=https://llvm.org/
-  DEPENDS:=@(!powerpc64&&!powerpc||BROKEN) $(ATOMIC64_DEPENDS) +libstdcpp
+  $(call Package/llvm-library)
+  TITLE:=LLVM Link Time Optimization library
+  DEPENDS+=$(LLVM_LINK_DEPS)
 endef
 
 define Package/libremarks
-  SECTION:=libs
-  CATEGORY:=Libraries
-  TITLE:=LLVM diagnostic remarks library
-  URL:=https://llvm.org/
-  DEPENDS:=@(!powerpc64&&!powerpc||BROKEN) $(ATOMIC64_DEPENDS) +libstdcpp
+  $(call Package/llvm-library)
+  TITLE:=LLVM optimization remarks library
+  DEPENDS+=$(LLVM_LINK_DEPS)
 endef
 
-define Host/Prepare
-	$(call Host/Prepare/Default)
-	$(STAGING_DIR_HOST)/bin/libdeflate-gzip -dc $(DL_DIR)/$(SPIRV_LLVM_TRANSLATOR_FILE) | $(TAR) -C $(HOST_BUILD_DIR)/llvm/projects $(TAR_OPTIONS)
+define Package/libllvmspirv
+  $(call Package/llvm-library)
+  TITLE:=LLVM/SPIR-V translation library
+  DEPENDS+=@LLVM_ENABLE_SPIRV_TRANSLATOR $(LLVM_LINK_DEPS)
 endef
 
-define Host/Install
-	rm -rf $(STAGING_DIR_HOST)/llvm-mesa*
-	$(Host/Install/Default)
-	for file in \
-		clang-diff clang-fuzzer-dictionary count FileCheck lli-child-target \
-		llvm-isel-fuzzer llvm-jitlink-executor llvm-lit llvm-locstats llvm-min-tblgen \
-		llvm-opt-fuzzer llvm-PerfectShuffle not obj2yaml prepare_builtins split-file \
-		UnicodeNameMappingGenerator yaml2obj yaml-bench \
-		; do \
-		$(INSTALL_BIN) $(HOST_BUILD_DIR)/build/bin/$$$${file} $(CMAKE_HOST_INSTALL_PREFIX)/bin ; \
-	done
-	ln -s $(LLVM_MESA_PREFIX) $(STAGING_DIR_HOST)/llvm-mesa
-	STRIP_KMOD= PATCHELF= STRIP=strip $(SCRIPT_DIR)/rstrip.sh $(STAGING_DIR_HOST)/llvm-mesa
-	echo "$(PKG_VERSION)" > $(CMAKE_HOST_INSTALL_PREFIX)/.llvm-version
-	$(INSTALL_DIR) $(STAGING_DIR_HOSTPKG)/lib/pkgconfig
-	$(INSTALL_DATA) $(STAGING_DIR_HOST)/llvm-mesa/lib/pkgconfig/LLVMSPIRVLib.pc $(STAGING_DIR_HOSTPKG)/lib/pkgconfig
-	$(INSTALL_DATA) $(STAGING_DIR_HOST)/llvm-mesa/lib/libLLVMSPIRVLib.a $(STAGING_DIR_HOSTPKG)/lib
+define Package/llvm-tools
+  $(call Package/llvm-program)
+  TITLE:=LLVM command-line tools
+  DEPENDS:=+libstdcpp +liblto $(LLVM_LINK_DEPS) +LLVM_ENABLE_SPIRV_TRANSLATOR:libllvmspirv
 endef
 
-define Host/Uninstall
-	rm -rf $(STAGING_DIR_HOST)/llvm-mesa*
-	rm -f $(STAGING_DIR_HOSTPKG)/lib/pkgconfig/LLVMSPIRVLib.pc
+define Package/clang
+  $(call Package/llvm-program)
+  TITLE:=Clang C and C++ compiler
+  DEPENDS:=+gcc +binutils +libc-dev +libstdcpp $(LLVM_LINK_DEPS) +LLVM_LINK_DYLIB:libclang-cpp
 endef
 
-define Build/Prepare
-	$(call Build/Prepare/Default)
-	$(STAGING_DIR_HOST)/bin/libdeflate-gzip -dc $(DL_DIR)/$(SPIRV_LLVM_TRANSLATOR_FILE) | $(TAR) -C $(PKG_BUILD_DIR)/llvm/projects $(TAR_OPTIONS)
+define Package/lld
+  $(call Package/llvm-program)
+  TITLE:=LLVM linker
+  DEPENDS:=@LLVM_ENABLE_LLD +libstdcpp $(LLVM_LINK_DEPS)
+endef
+
+define Package/llvm-dev
+  $(call Package/llvm-program)
+  TITLE:=LLVM, Clang and LLD development files
+  DEPENDS:=+clang +LLVM_ENABLE_LLD:lld +llvm-tools +libclang +libclang-cpp +liblto +libremarks \
+	+LLVM_ENABLE_SPIRV_TRANSLATOR:libllvmspirv +LLVM_ENABLE_ZLIB:zlib-dev +LLVM_ENABLE_ZSTD:libzstd-dev +LLVM_ENABLE_LIBXML2:libxml2-dev
+endef
+
+define Package/llvm-toolchain
+  $(call Package/llvm-program)
+  TITLE:=Complete LLVM development toolchain
+  DEPENDS:=+clang +LLVM_ENABLE_LLD:lld +llvm-tools +llvm-dev +libclang +liblto +libremarks \
+	+LLVM_ENABLE_SPIRV_TRANSLATOR:libllvmspirv +spirv-tools +glslang
+endef
+
+define Package/llvm-toolchain/config
+	source "$(SOURCE)/Config.in"
+endef
+
+define Package/llvm-toolchain/install
+	true
+endef
+
+define InstallVersionedLibrary
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/$(2).so.* $(1)/usr/lib/
+endef
+
+define Package/libllvm/install
+	$(call InstallVersionedLibrary,$(1),libLLVM)
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libLLVM-$(LLVM_MAJOR_VERSION).so $(1)/usr/lib/
 endef
 
 define Package/libclang/install
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libclang.so* $(1)/usr/lib
+	$(call InstallVersionedLibrary,$(1),libclang)
 endef
 
 define Package/libclang-cpp/install
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libclang-cpp.so* $(1)/usr/lib
+	$(call InstallVersionedLibrary,$(1),libclang-cpp)
 endef
 
 define Package/liblto/install
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libLTO.so* $(1)/usr/lib
+	$(call InstallVersionedLibrary,$(1),libLTO)
 endef
 
 define Package/libremarks/install
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libRemarks.so* $(1)/usr/lib
+	$(call InstallVersionedLibrary,$(1),libRemarks)
+endef
+
+define Package/libllvmspirv/install
+	$(call InstallVersionedLibrary,$(1),libLLVMSPIRVLib)
+endef
+
+# Keep the installed tools referenced by the LLVM and Clang CMake exports.
+define Package/llvm-tools/install
+	$(INSTALL_DIR) $(1)/usr/bin
+	$(CP) $(PKG_INSTALL_DIR)/usr/bin/llvm-* $(PKG_INSTALL_DIR)/usr/bin/clang-offload-packager $(1)/usr/bin/
+	$(RM) $(addprefix $(1)/usr/bin/,llvm-config llvm-tblgen)
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/bin/,dsymutil llc lli llubi opt reduce-chunk-list sancov sanstats verify-uselistorder) $(1)/usr/bin/
+endef
+
+define Package/clang/install
+	$(INSTALL_DIR) $(1)/usr/bin $(1)/usr/lib
+	$(CP) $(PKG_INSTALL_DIR)/usr/bin/clang* $(1)/usr/bin/
+	$(RM) $(addprefix $(1)/usr/bin/,clang-tblgen clang-offload-packager)
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/bin/,diagtool offload-arch amdgpu-arch nvptx-arch) $(1)/usr/bin/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/clang $(1)/usr/lib/
+endef
+
+define Package/lld/install
+	$(INSTALL_DIR) $(1)/usr/bin
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/bin/,lld ld.lld ld64.lld lld-link wasm-ld) $(1)/usr/bin/
+endef
+
+define Package/llvm-dev/install
+	$(INSTALL_DIR) $(1)/usr/bin $(1)/usr/lib
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/bin/,llvm-config llvm-tblgen clang-tblgen) $(1)/usr/bin/
+	$(CP) $(PKG_INSTALL_DIR)/usr/include $(1)/usr/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/cmake $(PKG_INSTALL_DIR)/usr/lib/*.a $(PKG_INSTALL_DIR)/usr/lib/*.so $(1)/usr/lib/
+	$(RM) $(1)/usr/lib/libLLVM-$(LLVM_MAJOR_VERSION).so
+	$(if $(CONFIG_LLVM_ENABLE_SPIRV_TRANSLATOR),$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig $(1)/usr/lib/)
 endef
 
 $(eval $(call Download,spirv-llvm-translator))
-$(eval $(call BuildPackage,llvm))
+$(eval $(call BuildPackage,libllvm))
 $(eval $(call BuildPackage,libclang))
 $(eval $(call BuildPackage,libclang-cpp))
 $(eval $(call BuildPackage,liblto))
 $(eval $(call BuildPackage,libremarks))
-$(eval $(call HostBuild))
+$(eval $(call BuildPackage,libllvmspirv))
+$(eval $(call BuildPackage,llvm-tools))
+$(eval $(call BuildPackage,clang))
+$(eval $(call BuildPackage,lld))
+$(eval $(call BuildPackage,llvm-dev))
+$(eval $(call BuildPackage,llvm-toolchain))

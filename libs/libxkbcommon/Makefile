@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=libxkbcommon
 PKG_VERSION:=1.13.2
-PKG_RELEASE:=5
+PKG_RELEASE:=1
 
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_VERSION:=xkbcommon-$(PKG_VERSION)
@@ -14,7 +14,10 @@ PKG_LICENSE:=BSD-3-Clause
 
 PKG_INSTALL:=1
 
-PKG_BUILD_DEPENDS:=wayland libxcb
+
+NATIVE_DEV_DEPENDS:=libxcb-dev libxml2-dev libwayland-dev wayland-protocols-dev
+
+NATIVE_TOOL_DEPENDS:=bison wayland-scanner
 
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/meson.mk
@@ -35,15 +38,6 @@ define Package/libxkbcommon
 endef
 
 define Package/libxkbcommon/description
-endef
-
-define Build/InstallDev
-	$(INSTALL_DIR) $(1)/usr/include
-	$(CP) $(PKG_INSTALL_DIR)/usr/include/* $(1)/usr/include/
-	$(INSTALL_DIR) $(1)/usr/lib
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.so* $(1)/usr/lib/
-	$(INSTALL_DIR) $(1)/usr/lib/pkgconfig
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/*.pc $(1)/usr/lib/pkgconfig/
 endef
 
 define Package/libxkbcommon-x11
@@ -74,5 +68,21 @@ define Package/libxkbcommon-x11/install
 		$(1)/usr/libexec/xkbcommon/
 endef
 
+define Package/libxkbcommon-dev
+  SECTION:=devel
+  CATEGORY:=Development
+  SUBMENU:=Libraries
+  TITLE:=Development files for libxkbcommon
+  DEPENDS:=+libxkbcommon +libxkbcommon-x11 +libxml2-dev
+endef
+
+define Package/libxkbcommon-dev/install
+	$(INSTALL_DIR) $(1)/usr/include $(1)/usr/lib/pkgconfig
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/include/,xkbcommon) $(1)/usr/include/
+	$(CP) $(addprefix $(PKG_INSTALL_DIR)/usr/lib/,libxkbcommon*.so libxkbregistry.so) $(1)/usr/lib/
+	$(INSTALL_DATA) $(addprefix $(PKG_INSTALL_DIR)/usr/lib/pkgconfig/,xkbcommon*.pc xkbregistry.pc) $(1)/usr/lib/pkgconfig/
+endef
+
 $(eval $(call BuildPackage,libxkbcommon))
+$(eval $(call BuildPackage,libxkbcommon-dev))
 $(eval $(call BuildPackage,libxkbcommon-x11))

@@ -8,7 +8,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=qt6declarative
-PKG_RELEASE:=2
+PKG_RELEASE:=1
 PKG_HASH:=6d6db328a02ae3bb0b1e6944aeef8dfe44cd6b55ab59b1708bbf0400f5759cb5
 
 PKG_MAINTAINER:=Mirko Vogt <mirko-openwrt@nanl.de>
@@ -23,20 +23,20 @@ PKG_LICENSE_FILES:= \
   LICENSES/BSD-2-Clause.txt \
   LICENSES/MIT.txt
 
-PKG_BUILD_DEPENDS:=qt6quick/host qt6shadertools qt6shadertools/host
-HOST_BUILD_DEPENDS:=qt6shadertools/host
+NATIVE_DEV_DEPENDS:=qt6base-dev qt6shadertools-dev
+NATIVE_TOOL_DEPENDS:=python3 qt6shadertools-dev
 
 QT_MODULE:=qtdeclarative
 
 include ../common.mk
 include $(INCLUDE_DIR)/package.mk
-include $(INCLUDE_DIR)/host-build.mk
 include $(INCLUDE_DIR)/nls.mk
 include ../cmake.mk
 
 PKG_CONFIG_DEPENDS:= \
     CONFIG_BUILD_qt6base-gui_OPENGL_OPENGLES2 \
     CONFIG_BUILD_qt6base-network_SSL \
+    CONFIG_PACKAGE_qt6labs-wavefrontmesh \
     CONFIG_PACKAGE_qt6quick-qml-debug \
     CONFIG_PACKAGE_qt6quick-widgets
 
@@ -128,74 +128,6 @@ CMAKE_OPTIONS += \
 # quicktemplates2_container disabled, qquickpopupwindow.cpp still includes the
 # menubar header, whose sources are not built then. Only the separate modules
 # are disabled (Particles, the other Controls styles, WorkerScript, ...).
-CMAKE_HOST_OPTIONS += \
-	-DCMAKE_REQUIRE_FIND_PACKAGE_Qt6Gui=ON \
-	-DCMAKE_REQUIRE_FIND_PACKAGE_Qt6Network=ON \
-	-DCMAKE_REQUIRE_FIND_PACKAGE_Qt6Test=ON \
-	-DCMAKE_REQUIRE_FIND_PACKAGE_Qt6ShaderToolsTools=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6ShaderTools=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6OpenGL=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6Widgets=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6OpenGLWidgets=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6Concurrent=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6Sql=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6Svg=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6LinguistTools=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6LanguageServerPrivate=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6TestInternalsPrivate=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Qt6ExamplesAssetDownloaderPrivate=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_LTTngUST=ON \
-	-DFEATURE_qml_network=ON \
-	-DFEATURE_qml_ssl=OFF \
-	-DFEATURE_qml_jit=OFF \
-	-DFEATURE_qml_debug=ON \
-	-DFEATURE_qml_profiler=ON \
-	-DFEATURE_qml_preview=OFF \
-	-DFEATURE_qml_xml_http_request=OFF \
-	-DFEATURE_qml_locale=ON \
-	-DFEATURE_qml_animation=ON \
-	-DFEATURE_qml_worker_script=OFF \
-	-DFEATURE_qml_itemmodel=ON \
-	-DFEATURE_qml_xmllistmodel=OFF \
-	-DFEATURE_qml_type_loader_thread=ON \
-	-DFEATURE_qml_python=ON \
-	-DFEATURE_qml_object_model=ON \
-	-DFEATURE_qml_list_model=ON \
-	-DFEATURE_qml_delegate_model=ON \
-	-DFEATURE_qml_table_model=ON \
-	-DFEATURE_quick_animatedimage=ON \
-	-DFEATURE_quick_canvas=ON \
-	-DFEATURE_quick_designer=ON \
-	-DFEATURE_quick_flipable=ON \
-	-DFEATURE_quick_gridview=ON \
-	-DFEATURE_quick_itemview=ON \
-	-DFEATURE_quick_viewtransitions=ON \
-	-DFEATURE_quick_listview=ON \
-	-DFEATURE_quick_tableview=ON \
-	-DFEATURE_quick_treeview=ON \
-	-DFEATURE_quick_particles=OFF \
-	-DFEATURE_quick_path=ON \
-	-DFEATURE_quick_pathview=ON \
-	-DFEATURE_quick_positioners=ON \
-	-DFEATURE_quick_repeater=ON \
-	-DFEATURE_quick_shadereffect=ON \
-	-DFEATURE_quick_sprite=ON \
-	-DFEATURE_quick_draganddrop=ON \
-	-DFEATURE_quick_pixmap_cache_threaded_download=ON \
-	-DFEATURE_quickcontrols2_basic=OFF \
-	-DFEATURE_quickcontrols2_fusion=OFF \
-	-DFEATURE_quickcontrols2_imagine=OFF \
-	-DFEATURE_quickcontrols2_material=OFF \
-	-DFEATURE_quickcontrols2_universal=OFF \
-	-DFEATURE_quickcontrols2_fluentwinui3=OFF \
-	-DFEATURE_quickcontrols2_macos=OFF \
-	-DFEATURE_quickcontrols2_ios=OFF \
-	-DFEATURE_quickcontrols2_windows=OFF \
-	-DFEATURE_quicktemplates2_hover=ON \
-	-DFEATURE_quicktemplates2_multitouch=ON \
-	-DFEATURE_quicktemplates2_calendar=ON \
-	-DFEATURE_quicktemplates2_container=ON
-
 define Package/qt6quick/Default
   SECTION:=video-frameworks
   CATEGORY:=Video
@@ -297,7 +229,11 @@ define Package/qt6quick-dev
   DEPENDS:=+qt6base-dev +qt6quick-tools +qt6quick +qt6quick-qml \
 	+qt6quick-qml-meta +qt6quick-controls2 +qt6quick-templates2 \
 	+qt6quick-layouts +qt6quick-shapes +qt6quick-effects \
-	+qt6quick-widgets +qt6quick-test
+	+qt6quick-widgets +qt6quick-test +qt6quick-dialogs2 +qt6quick-particles \
+	+qt6quick-qml-core +qt6quick-qml-network +qt6quick-qml-xmllistmodel \
+	+qt6labs-animation +qt6labs-folderlistmodel +qt6labs-platform \
+	+qt6labs-qmlmodels +qt6labs-settings +qt6labs-sharedimage \
+	+PACKAGE_qt6labs-wavefrontmesh:qt6labs-wavefrontmesh
 endef
 
 ###
@@ -551,8 +487,6 @@ endef
 
 ####
 
-Build/InstallDev = $(Build/InstallDev/Qt)
-
 define Package/qt6quick/install
 	$(call Build/Install/Libs,$(1),libQt6Quick)
 endef
@@ -596,10 +530,6 @@ endef
 define Package/qt6quick-tools/install
 	$(INSTALL_DIR) $(1)/usr/bin/qt6 $(1)/usr/lib \
 		$(1)/usr/lib/qt6/libexec
-	# qml, qmlscene and qmltestrunner are target binaries built with the
-	# module. qmllint and the other tooling binaries are host builds, like
-	# moc and uic in qt6base-dev; x86_64 host and target share the ABI, and
-	# the tools resolve the target Qt libraries through their RUNPATH.
 	for tool in qml qmlscene qmltestrunner qmleasing; do \
 		[ ! -x $(PKG_INSTALL_DIR)/$(QT_INSTALL_BINS)/$$$$tool ] || { \
 			$(INSTALL_BIN) $(PKG_INSTALL_DIR)/$(QT_INSTALL_BINS)/$$$$tool \
@@ -609,8 +539,8 @@ define Package/qt6quick-tools/install
 	done
 	for tool in qmllint qmlformat qmldom qmltc qmlplugindump \
 		qmlprofiler qmltime qmlcontextpropertydump; do \
-		[ ! -x $(STAGING_DIR_HOSTPKG)/bin/qt6/$$$$tool ] || { \
-			$(INSTALL_BIN) $(STAGING_DIR_HOSTPKG)/bin/qt6/$$$$tool \
+		[ ! -x $(PKG_INSTALL_DIR)/usr/bin/qt6/$$$$tool ] || { \
+			$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/qt6/$$$$tool \
 				$(1)/usr/bin/qt6/; \
 			$(LN) qt6/$$$$tool $(1)/usr/bin/$$$$tool; \
 		}; \
@@ -618,8 +548,8 @@ define Package/qt6quick-tools/install
 	# Build-time helpers referenced by Qt6QmlTools; CMake calls them by path.
 	for tool in qmlaotstats qmlcachegen qmlimportscanner qmljsrootgen \
 		qmltyperegistrar; do \
-		[ ! -x $(STAGING_DIR_HOSTPKG)/lib/qt6/libexec/$$$$tool ] || \
-			$(INSTALL_BIN) $(STAGING_DIR_HOSTPKG)/lib/qt6/libexec/$$$$tool \
+		[ ! -x $(PKG_INSTALL_DIR)/usr/lib/qt6/libexec/$$$$tool ] || \
+			$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/lib/qt6/libexec/$$$$tool \
 				$(1)/usr/lib/qt6/libexec/; \
 	done
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libQt6QmlCompiler.so.* $(1)/usr/lib/
@@ -632,9 +562,6 @@ define Package/qt6quick-dev/install
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/cmake/Qt6Qml* \
 		$(PKG_INSTALL_DIR)/usr/lib/cmake/Qt6Quick* \
 		$(PKG_INSTALL_DIR)/usr/lib/cmake/Qt6Labs* $(1)/usr/lib/cmake/
-	# Qt6QmlConfig requires the host tools package; its imported paths are
-	# relative to the /usr prefix, so it can be copied unchanged.
-	$(CP) $(STAGING_DIR_HOSTPKG)/lib/cmake/Qt6QmlTools $(1)/usr/lib/cmake/
 	[ ! -d $(PKG_INSTALL_DIR)/usr/lib/qt6/metatypes ] || \
 		$(CP) $(PKG_INSTALL_DIR)/usr/lib/qt6/metatypes/. \
 			$(1)/usr/lib/qt6/metatypes/
@@ -642,9 +569,9 @@ define Package/qt6quick-dev/install
 		$(PKG_INSTALL_DIR)/usr/lib/pkgconfig/Qt6Quick*.pc \
 		$(PKG_INSTALL_DIR)/usr/lib/pkgconfig/Qt6Labs*.pc \
 		$(1)/usr/lib/pkgconfig/
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libQt6QmlCompiler.so $(1)/usr/lib/
+	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libQt6*.so $(1)/usr/lib/
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.a $(1)/usr/lib/
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.prl $(1)/usr/lib/
+	$(call Build/Install/QmakeDev,$(1))
 	# Drop CMake/pkg-config metadata for optional Labs/DesignHelpers libs
 	# that have no runtime package selected on the target.
 	rm -rf $(1)/usr/lib/cmake/Qt6LabsStyleKit* \
@@ -655,6 +582,13 @@ define Package/qt6quick-dev/install
 		$(if $(CONFIG_PACKAGE_qt6labs-wavefrontmesh),, \
 			$(1)/usr/lib/cmake/Qt6LabsWavefrontMesh* \
 			$(1)/usr/lib/pkgconfig/Qt6LabsWavefrontMesh.pc)
+	$(RM) $(foreach lib,LabsStyleKit LabsStyleKitImpl LabsSynchronizer QuickShapesDesignHelpers \
+		$(if $(CONFIG_PACKAGE_qt6labs-wavefrontmesh),,LabsWavefrontMesh), \
+		$(1)/usr/lib/libQt6$(lib).so $(1)/usr/lib/libQt6$(lib).prl) \
+		$(foreach module,labsstylekit labssynchronizer quickshapesdesignhelpers \
+		$(if $(CONFIG_PACKAGE_qt6labs-wavefrontmesh),,labswavefrontmesh), \
+		$(1)/usr/lib/qt6/mkspecs/modules/qt_lib_$(module)*.pri \
+		$(1)/usr/lib/qt6/metatypes/qt6$(module)*_metatypes.json)
 	# Plugin CMake targets describe every QML plugin built for the target.
 	# Runtime packages install only a subset, so keep them out of the
 	# on-device tree; Qt loads QML modules by path at runtime.
@@ -892,5 +826,3 @@ $(eval $(call BuildPackage,qt6quick-qml-mod-qtquick-shapes))
 $(eval $(call BuildPackage,qt6quick-qml-mod-qtquick-templates))
 $(eval $(call BuildPackage,qt6quick-qml-mod-qtquick-window))
 $(eval $(call BuildPackage,qt6quick-qml-mod-qttest))
-
-$(eval $(call HostBuild))

@@ -1,0 +1,49 @@
+Keep build tree paths out of the installed LLVM development interface.
+
+--- a/llvm/cmake/modules/CMakeLists.txt
++++ b/llvm/cmake/modules/CMakeLists.txt
+@@ -148,6 +148,8 @@
+   else()
+     set(LLVM_CONFIG_DEFAULT_EXTERNAL_LIT "${LLVM_CONFIG_TOOLS_BINARY_DIR}/llvm-lit")
+   endif()
++else()
++  unset(LLVM_CONFIG_DEFAULT_EXTERNAL_LIT)
+ endif()
+ 
+ get_config_exports_includes(LLVM LLVM_CONFIG_INCLUDE_EXPORTS)
+--- a/llvm/tools/llvm-config/CMakeLists.txt
++++ b/llvm/tools/llvm-config/CMakeLists.txt
+@@ -52,8 +52,14 @@
+ string(REGEX MATCH "-std=[^ ]+" LLVM_C_STD_FLAG ${CMAKE_C_FLAGS})
+ 
+ # Use configure_file to create BuildVariables.inc.
+-set(LLVM_SRC_ROOT ${LLVM_MAIN_SRC_DIR})
+-set(LLVM_OBJ_ROOT ${LLVM_BINARY_DIR})
++option(LLVM_CONFIG_INSTALL_TREE_ONLY "Omit build tree paths from llvm-config" OFF)
++if(LLVM_CONFIG_INSTALL_TREE_ONLY)
++  set(LLVM_SRC_ROOT "")
++  set(LLVM_OBJ_ROOT "")
++else()
++  set(LLVM_SRC_ROOT ${LLVM_MAIN_SRC_DIR})
++  set(LLVM_OBJ_ROOT ${LLVM_BINARY_DIR})
++endif()
+ set(LLVM_CPPFLAGS "${LLVM_DEFINITIONS}")
+ set(LLVM_CFLAGS "${LLVM_C_STD_FLAG} ${LLVM_DEFINITIONS}")
+ # The language standard potentially affects the ABI/API of LLVM, so we want
+--- a/llvm/tools/llvm-config/llvm-config.cpp
++++ b/llvm/tools/llvm-config/llvm-config.cpp
+@@ -309,11 +309,12 @@
+ 
+   // Check to see if we are inside a development tree by comparing to possible
+   // locations (prefix style or CMake style).
+-  if (sys::fs::equivalent(CurrentExecPrefix, LLVM_OBJ_ROOT)) {
++  if (*LLVM_OBJ_ROOT && sys::fs::equivalent(CurrentExecPrefix, LLVM_OBJ_ROOT)) {
+     IsInDevelopmentTree = true;
+     DevelopmentTreeLayout = CMakeStyle;
+     ActiveObjRoot = LLVM_OBJ_ROOT;
+-  } else if (sys::fs::equivalent(sys::path::parent_path(CurrentExecPrefix),
++  } else if (*LLVM_OBJ_ROOT &&
++             sys::fs::equivalent(sys::path::parent_path(CurrentExecPrefix),
+                                  LLVM_OBJ_ROOT)) {
+     IsInDevelopmentTree = true;
+     DevelopmentTreeLayout = CMakeBuildModeStyle;
