@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=kmscon
 PKG_VERSION:=10.1.2
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/kmscon/kmscon/tar.gz/v$(PKG_VERSION)?
@@ -99,6 +99,31 @@ define Package/kmscon-mod-gl/description
   OpenGL ES instead of in software. kmscon loads them if they are
   present and uses them only when started with --hwaccel. Worth
   installing on a system that carries Mesa anyway.
+endef
+
+define Package/kmscon-mod-gl/postinst
+#!/bin/sh
+mkdir -p "$${IPKG_INSTROOT}/etc/uci-defaults" || exit 1
+cat > "$${IPKG_INSTROOT}/etc/uci-defaults/90-kmscon-mod-gl" <<'EOF' || exit 1
+uci set kmscon.main.hwaccel='1' && uci commit kmscon
+EOF
+
+if [ -z "$${IPKG_INSTROOT}" ]; then
+	( . /etc/uci-defaults/90-kmscon-mod-gl ) || exit 1
+	rm -f /etc/uci-defaults/90-kmscon-mod-gl
+	/etc/init.d/kmscon running && /etc/init.d/kmscon reload
+fi
+exit 0
+endef
+
+define Package/kmscon-mod-gl/prerm
+#!/bin/sh
+rm -f "$${IPKG_INSTROOT}/etc/uci-defaults/90-kmscon-mod-gl"
+if [ -z "$${IPKG_INSTROOT}" ] && uci -q get kmscon.main >/dev/null; then
+	uci set kmscon.main.hwaccel='0' && uci commit kmscon || exit 1
+	/etc/init.d/kmscon running && /etc/init.d/kmscon reload
+fi
+exit 0
 endef
 
 define Package/kmscon-mod-unifont
