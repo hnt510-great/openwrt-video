@@ -19,7 +19,7 @@
 
 - **图形与虚拟化**：Mesa 的 virtualization 变体、GLVND/EGL/OpenGL/Vulkan 分发
   以及 VirGL 所需依赖。
-- **Qt 6 框架**：Qt 6.11.3 运行库与目标机开发包（含整合进 `qt6base` 的
+- **Qt 6 框架**：Qt 6.12.1 运行库与目标机开发包（含整合进 `qt6base` 的
   `qt6waylandclient`），供 KDE Plasma 6.8.4、Konsole 与本机 Qt 6 开发使用。
 - **运行时元数据**：GdkPixbuf、Graphene、HarfBuzz、Pango 等配方的 GIR/
   typelib 和构建依赖声明，供主树 GTK、Python GI、GNOME 与虚拟机控制台使用。

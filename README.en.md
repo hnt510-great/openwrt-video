@@ -21,7 +21,7 @@ desktop and virtualization integration history.
 
 - **Graphics and virtualization:** the Mesa virtualization variant,
   GLVND/EGL/OpenGL/Vulkan dispatch, and VirGL dependencies.
-- **Qt 6 framework:** Qt 6.11.3 runtime and on-device development packages
+- **Qt 6 framework:** Qt 6.12.1 runtime and on-device development packages
   (including `qt6waylandclient` consolidated into `qt6base`) used by KDE
   Plasma 6.8.4, Konsole, and on-device Qt 6 development.
 - **Runtime metadata:** GIR/typelib support and build dependencies in
