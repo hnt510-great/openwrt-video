@@ -9,7 +9,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=qt6tools
 PKG_RELEASE:=1
-PKG_HASH:=524ca79ee653fa36d4644ce66a5c0825930ee2550ff1d0987e703a66fd6c61ec
+PKG_HASH:=0d3d1a7eba32d1477f36211fb527c2c75f60cb10f3ddc41fdb804fd94147b640
 
 PKG_MAINTAINER:=Mirko Vogt <mirko-openwrt@nanl.de>
 # license of the tools built (Qt Linguist tools, kmap2qmap)
@@ -33,7 +33,6 @@ QT6TOOLS_OPTIONS:= \
 	-DFEATURE_assistant=OFF \
 	-DFEATURE_clang=OFF \
 	-DFEATURE_clang_rtti=OFF \
-	-DFEATURE_clangcpp=OFF \
 	-DFEATURE_qdoc=OFF \
 	-DFEATURE_designer=OFF \
 	-DFEATURE_distancefieldgenerator=OFF \

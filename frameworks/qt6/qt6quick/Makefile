@@ -9,7 +9,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=qt6declarative
 PKG_RELEASE:=1
-PKG_HASH:=6d6db328a02ae3bb0b1e6944aeef8dfe44cd6b55ab59b1708bbf0400f5759cb5
+PKG_HASH:=91853e52d7ba958bfd85ea46b5efcf4a3b28b02e7bcd0e7c97a7b797ed6d1ecc
 
 PKG_MAINTAINER:=Mirko Vogt <mirko-openwrt@nanl.de>
 PKG_LICENSE:=LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
@@ -65,8 +65,12 @@ CMAKE_OPTIONS += \
 
 # All features are set explicitly, except for the QML JIT, which Qt enables
 # depending on the target architecture only. QML debugging and profiling are
-# only built if their plugins are packaged.
+# only built if their plugins are packaged. Keep the optional design modules
+# and Labs StyleKit out of both the runtime and the native SDK.
 CMAKE_OPTIONS += \
+	-DFEATURE_qml_designsupport=OFF \
+	-DFEATURE_quickshapes_designhelpers=OFF \
+	-DFEATURE_quickcontrols2_stylekit=OFF \
 	-DFEATURE_qml_network=ON \
 	-DFEATURE_qml_ssl=$(if $(CONFIG_BUILD_qt6base-network_SSL),ON,OFF) \
 	-DFEATURE_qml_debug=$(if $(CONFIG_PACKAGE_qt6quick-qml-debug),ON,OFF) \
@@ -553,6 +557,11 @@ define Package/qt6quick-tools/install
 				$(1)/usr/lib/qt6/libexec/; \
 	done
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libQt6QmlCompiler.so.* $(1)/usr/lib/
+	# Qt 6.12 exports the native lint plugins from QmlLintPrivate.
+	[ ! -d $(PKG_INSTALL_DIR)/$(QT_INSTALL_PLUGINS)/qmllint ] || { \
+		$(INSTALL_DIR) $(1)/$(QT_INSTALL_PLUGINS) && \
+		$(CP) $(PKG_INSTALL_DIR)/$(QT_INSTALL_PLUGINS)/qmllint $(1)/$(QT_INSTALL_PLUGINS)/; \
+	}
 endef
 
 define Package/qt6quick-dev/install
@@ -572,20 +581,16 @@ define Package/qt6quick-dev/install
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libQt6*.so $(1)/usr/lib/
 	$(CP) $(PKG_INSTALL_DIR)/usr/lib/*.a $(1)/usr/lib/
 	$(call Build/Install/QmakeDev,$(1))
-	# Drop CMake/pkg-config metadata for optional Labs/DesignHelpers libs
-	# that have no runtime package selected on the target.
-	rm -rf $(1)/usr/lib/cmake/Qt6LabsStyleKit* \
-		$(1)/usr/lib/cmake/Qt6LabsSynchronizer* \
-		$(1)/usr/lib/cmake/Qt6QuickShapesDesignHelpersPrivate \
-		$(1)/usr/lib/pkgconfig/Qt6LabsStyleKit*.pc \
+	# Drop CMake and pkg-config metadata for unshipped Labs libraries.
+	rm -rf $(1)/usr/lib/cmake/Qt6LabsSynchronizer* \
 		$(1)/usr/lib/pkgconfig/Qt6LabsSynchronizer.pc \
 		$(if $(CONFIG_PACKAGE_qt6labs-wavefrontmesh),, \
 			$(1)/usr/lib/cmake/Qt6LabsWavefrontMesh* \
 			$(1)/usr/lib/pkgconfig/Qt6LabsWavefrontMesh.pc)
-	$(RM) $(foreach lib,LabsStyleKit LabsStyleKitImpl LabsSynchronizer QuickShapesDesignHelpers \
+	$(RM) $(foreach lib,LabsSynchronizer \
 		$(if $(CONFIG_PACKAGE_qt6labs-wavefrontmesh),,LabsWavefrontMesh), \
 		$(1)/usr/lib/libQt6$(lib).so $(1)/usr/lib/libQt6$(lib).prl) \
-		$(foreach module,labsstylekit labssynchronizer quickshapesdesignhelpers \
+		$(foreach module,labssynchronizer \
 		$(if $(CONFIG_PACKAGE_qt6labs-wavefrontmesh),,labswavefrontmesh), \
 		$(1)/usr/lib/qt6/mkspecs/modules/qt_lib_$(module)*.pri \
 		$(1)/usr/lib/qt6/metatypes/qt6$(module)*_metatypes.json)
@@ -737,6 +742,7 @@ define Package/qt6quick-qml-mod-qtquick-controls/install
 	$(call Build/Install/QMLplugin,$(1),QtQuick/Controls/Imagine/impl,*)
 	$(call Build/Install/QMLplugin,$(1),QtQuick/Controls/Material,*)
 	$(call Build/Install/QMLplugin,$(1),QtQuick/Controls/Material/impl,*)
+	$(call Build/Install/QMLplugin,$(1),QtQuick/Controls/Native,*)
 	$(call Build/Install/QMLplugin,$(1),QtQuick/Controls/Universal,*)
 	$(call Build/Install/QMLplugin,$(1),QtQuick/Controls/Universal/impl,*)
 endef
