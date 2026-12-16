@@ -129,7 +129,8 @@ endef
 define Package/qt6base-core
   $(call Package/qt6base/Default)
   TITLE+=core
-  DEPENDS+=+zlib +libzstd +liburing +glib2 +libstdcpp $(ATOMIC64_DEPENDS) +libpcre2-16 +libdouble-conversion +BUILD_qt6base-core_ICU:icu
+  DEPENDS+=+zlib +libzstd +liburing +glib2 +libstdcpp $(ATOMIC64_DEPENDS) +libpcre2-16 +libdouble-conversion \
+	+BUILD_qt6base-core_ICU:icu +BUILD_qt6base-network_SSL:libopenssl
 
 endef
 
@@ -577,9 +578,11 @@ define Package/qt6base-dev/install
 			$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/lib/qt6/libexec/$$$$tool \
 				$(1)/usr/lib/qt6/libexec/; \
 	done
-	for tool in qmake qtpaths qdbuscpp2xml qdbusxml2cpp wasmdeployqt androiddeployqt androidtestrunner; do \
-		[ ! -f $(PKG_INSTALL_DIR)/usr/bin/qt6/$$$$tool ] || \
-			$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/qt6/$$$$tool $(1)/usr/bin/qt6/; \
+	# Qt6CoreTools imports the deployment tools and test runners for every
+	# enabled platform, including those used only by cross builds.
+	cd $(PKG_INSTALL_DIR)/usr/bin/qt6 && \
+	for tool in qmake qtpaths qdbuscpp2xml qdbusxml2cpp *deployqt *testrunner; do \
+		[ ! -f "$$$$tool" ] || $(INSTALL_BIN) "$$$$tool" $(1)/usr/bin/qt6/ || exit 1; \
 	done
 	$(LN) qmake $(1)/usr/bin/qt6/qmake6
 	$(LN) qtpaths $(1)/usr/bin/qt6/qtpaths6
